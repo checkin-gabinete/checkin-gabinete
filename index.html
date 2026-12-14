@@ -30,6 +30,13 @@
   .resumo div { flex: 1; background: #eef3f9; border-radius: 10px; padding: 12px; }
   .resumo b { font-size: 24px; display: block; color: #123a6d; }
   h2 { font-size: 17px; margin: 22px 0 4px; }
+  .historico-resumo { border: 1px solid #cfe0f2; background: #eef3f9; border-radius: 10px;
+    padding: 6px 14px; margin-top: 10px; }
+  .historico-resumo .visita-linha { display: flex; justify-content: space-between; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid #d7e3f0; font-size: 15px; }
+  .historico-resumo .visita-linha:last-child { border-bottom: 0; }
+  .historico-resumo .visita-linha b { color: #123a6d; white-space: nowrap; }
+  .historico-resumo .visita-linha small { color: #5a6b7a; text-align: right; }
 </style>
 </head>
 <body>
@@ -283,7 +290,22 @@ function abrirPessoa(idPessoa) {
   google.script.run
     .withSuccessHandler(function (r) {
       var p = r.pessoa;
-      var html = '<h2>Cadastro</h2><div class="item">' +
+      // Resumo claro das visitas anteriores, logo ao abrir a pessoa:
+      // data e hora de cada vinda ao gabinete, da mais recente para a mais antiga.
+      var totalVisitas = r.visitas.length;
+      var html = '<h2>Visitas ao gabinete (' + totalVisitas + ')</h2>';
+      html += totalVisitas
+        ? '<div class="historico-resumo">' + r.visitas.map(function (v) {
+            var detalhes = [];
+            if (v.agendada) detalhes.push('Agendada: ' + v.agendada);
+            detalhes.push(v.declaracao
+              ? 'Declaração nº ' + v.declaracao.numero + '/' + v.declaracao.ano
+              : 'Sem declaração');
+            return '<div class="visita-linha"><b>' + escHtml(v.data) + '</b>' +
+              '<small>' + escHtml(detalhes.join(' · ')) + '</small></div>';
+          }).join('') + '</div>'
+        : '<p>Sem visitas registradas.</p>';
+      html += '<h2>Cadastro</h2><div class="item">' +
         '<label>Nome completo</label><input id="cadNome" value="' + escHtml(p.nome) + '">' +
         '<label>Cargo ou função</label><input id="cadCargo" value="' + escHtml(p.cargo) + '">' +
         '<label>Órgão ou instituição</label><input id="cadOrgao" value="' + escHtml(p.orgao) + '">' +
@@ -292,7 +314,7 @@ function abrirPessoa(idPessoa) {
         '<label>Instagram</label><input id="cadInstagram" value="' + escHtml(p.instagram) + '">' +
         '<label>Telefone</label><input id="cadTelefone" value="' + escHtml(p.telefone) + '">' +
         '<button class="secundario" onclick="salvarPessoa(' + p.id + ')">Salvar cadastro</button></div>' +
-        '<h2>Histórico de visitas</h2>';
+        '<h2>Detalhes por visita (pauta e declaração)</h2>';
       html += r.visitas.length ? r.visitas.map(function (v) {
           var status = v.declaracao
             ? '<small><b>Declaração nº ' + v.declaracao.numero + '/' + v.declaracao.ano +
