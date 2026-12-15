@@ -93,6 +93,7 @@
     <label>PIN do painel</label><input id="pinPainel" inputmode="numeric" type="password">
     <button class="secundario" onclick="entrarPainel()">Entrar no painel</button>
   </div>
+  <div id="painelConteudo" style="display:none">
   <div class="resumo">
     <div><b id="totalPessoas">-</b>Pessoas</div>
     <div><b id="totalVisitas">-</b>Visitas</div>
@@ -120,6 +121,7 @@
   <h2>Relatório do mês</h2>
   <button class="secundario" onclick="carregarRelatorio()">Ver relatório</button>
   <div id="relatorio"></div>
+  </div>
   <div class="msg" id="msgPainel"></div>
 </div>
 </div>
@@ -245,7 +247,7 @@ function confirmar() {
 
 var TOKEN = '';
 function entrarPainel() {
-  google.script.run.withSuccessHandler(function(r){ TOKEN=r.token; document.getElementById('loginPainel').style.display='none'; carregarPainel(); carregarEquipe(); }).withFailureHandler(function(e){ mostrar('msgPainel', e.message, 'erro'); }).painelLogin(valor('emailPainel'), valor('pinPainel'));
+  google.script.run.withSuccessHandler(function(r){ TOKEN=r.token; document.getElementById('loginPainel').style.display='none'; document.getElementById('painelConteudo').style.display='block'; carregarPainel(); carregarEquipe(); }).withFailureHandler(function(e){ mostrar('msgPainel', e.message, 'erro'); }).painelLogin(valor('emailPainel'), valor('pinPainel'));
 }
 function carregarPainel() {
   google.script.run
