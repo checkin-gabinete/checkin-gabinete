@@ -91,8 +91,9 @@
   <div id="loginPainel">
     <label>E-mail autorizado</label><input id="emailPainel" type="email">
     <label>PIN do painel</label><input id="pinPainel" inputmode="numeric" type="password">
-    <button class="secundario" onclick="entrarPainel()">Entrar no painel</button>
+    <button id="btnEntrarPainel" class="secundario" onclick="entrarPainel()">Entrar no painel</button>
   </div>
+  <div class="msg" id="msgPainel"></div>
   <div id="painelConteudo" style="display:none">
   <h2 id="olaAssessor"></h2>
   <div id="avisoDeclaracao"></div>
@@ -129,8 +130,7 @@
   </div>
    
   </div>
-  <div class="msg" id="msgPainel"></div>
-</div>
+  </div>
 </div>
 
 
@@ -286,9 +286,14 @@ function confirmar() {
 
 var TOKEN = '';
 function entrarPainel() {
-  var btnLogin = document.querySelector('#loginPainel button');
-  if (btnLogin) { if (btnLogin.disabled) return; btnLogin.disabled = true; }
-  google.script.run.withSuccessHandler(function(r){ document.getElementById('pinPainel').value=''; TOKEN=r.token; document.getElementById('loginPainel').style.display='none'; document.getElementById('painelConteudo').style.display='block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; document.getElementById('btnAdministracao').style.display = r.admin ? '' : 'none'; carregarPainel(); }).withFailureHandler(function(e){ if (btnLogin) btnLogin.disabled=false; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(valor('emailPainel'), valor('pinPainel'));
+  var email = valor('emailPainel'), pin = valor('pinPainel'), btn = document.getElementById('btnEntrarPainel');
+  if (btn && btn.disabled) return;
+  if (!email || !pin) { mostrar('msgPainel', 'Preencha e-mail e PIN para entrar.', 'erro'); return; }
+  var textoOriginal = btn.textContent, encerrado = false;
+  btn.disabled = true; btn.textContent = 'Entrando...';
+  mostrar('msgPainel', 'Entrando...', 'ok');
+  var timer = setTimeout(function() { if (encerrado) return; encerrado = true; btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', 'O sistema demorou para responder. Tente de novo.', 'erro'); }, 20000);
+  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; document.getElementById('pinPainel').value = ''; TOKEN = r.token; document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; document.getElementById('btnAdministracao').style.display = r.admin ? '' : 'none'; carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
 }
 var VISITAS_HOJE = [];
 function renderVisitasHoje(lista) {
