@@ -123,7 +123,7 @@
     <label>E-mail</label><input id="eqEmail" type="email">
     <label>Cargo</label><select id="eqCargo"><option>Assessor Parlamentar</option><option>Assessora Parlamentar</option><option>Secretária Parlamentar</option><option>Secretário Parlamentar</option><option>Chefe de Gabinete</option><option>Assessora de Orçamento</option><option>Assessor de Orçamento</option></select>
     <label>Nome de assinatura (opcional)</label><input id="eqAssinatura">
-    <button class="secundario" onclick="cadastrarAssessor()">Cadastrar e validar login</button>
+    <button class="secundario" id="btnCadastrarAssessor" onclick="cadastrarAssessor()">Cadastrar e validar login</button>
     <small>O PIN é gerado e o login é testado antes de você avisar a pessoa.</small>
   </div>
   </div>
@@ -173,12 +173,17 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxlM59m9FaNAySXTFogvw_17_
 function orgaoAutomatico() {
   var cargo = valor('cargo');
   var orgao = document.getElementById('orgao');
-  if (!orgao || orgao.value) return;
-  if (/Vereador|Presidente da Câmara/.test(cargo)) orgao.value = 'Câmara Municipal';
-  else if (/Prefeito|Prefeita|Vice|Secretári/.test(cargo)) orgao.value = 'Prefeitura Municipal';
+  if (!orgao) return;
+  var automatico = '';
+  if (/Vereador|Presidente da Câmara/.test(cargo)) automatico = 'Câmara Municipal';
+  else if (/Prefeito|Prefeita|Vice|Secretári/.test(cargo)) automatico = 'Prefeitura Municipal';
+  // So preenche/atualiza se vazio ou se o valor atual veio do automatico.
+  if (automatico && (!orgao.value || orgao.dataset.auto === '1')) {
+    orgao.value = automatico; orgao.dataset.auto = '1';
+  }
 }
 function mascaraCpf(el) { var v = el.value.replace(/\D/g,'').slice(0,11); el.value = v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'); }
-function mascaraTelefone(el) { var v = el.value.replace(/\D/g,'').slice(0,11); el.value = v.length > 10 ? v.replace(/(\d{2})(\d{5})(\d{4})/,'($1) $2-$3') : v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3'); }
+function mascaraTelefone(el) { var v = el.value.replace(/\D/g,'').slice(0,11); if (v.length <= 2) { el.value = v; return; } var ddd = '(' + v.slice(0,2) + ') '; var resto = v.slice(2); var corte = v.length > 10 ? 5 : 4; el.value = ddd + (resto.length > corte ? resto.slice(0,corte) + '-' + resto.slice(corte) : resto); }
 document.addEventListener('input', function(e) {
   if (e.target.id === 'cpf') mascaraCpf(e.target);
   if (e.target.id === 'telefone' || e.target.id === 'cadTelefone') mascaraTelefone(e.target);
@@ -198,6 +203,7 @@ function buscar() {
       btn.disabled = false;
       if (r.encontrado) {
         document.getElementById('nome').value = r.nome || '';
+        garantirOpcao('cargo', r.cargo); garantirOpcao('partido', r.partido);
         document.getElementById('cargo').value = r.cargo || '';
         document.getElementById('orgao').value = r.orgao || '';
         document.getElementById('partido').value = r.partido || '';
@@ -230,7 +236,16 @@ function buscar() {
     .buscarVisitantePorCpf(valor('cpf'));
 }
 
+function garantirOpcao(id, valorSalvo) {
+  if (!valorSalvo) return;
+  var sel = document.getElementById(id);
+  for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === valorSalvo) return;
+  var op = document.createElement('option'); op.value = valorSalvo; op.textContent = valorSalvo;
+  sel.appendChild(op);
+}
+var ATUALIZANDO = false;
 function atualizarDados() {
+  ATUALIZANDO = true;
   document.getElementById('reconhecido').style.display = 'none';
   document.getElementById('formulario').style.display = 'block';
 }
@@ -245,7 +260,7 @@ function confirmar() {
     .withSuccessHandler(function (r) {
       var primeiroNome = (r.nome || '').split(' ')[0];
       var cargoVis = (valor('cargo') || '').toLowerCase();
-      var feminino = /a$/.test(cargoVis) || /secretária|vereadora|prefeita|assessora|diretora|servidora/.test(cargoVis);
+      var feminino = /^(vereadora|prefeita|vice-prefeita|secretária|assessora|diretora|servidora|presidenta)/.test(cargoVis);
       var boasVindas = (feminino ? 'Bem-vinda' : 'Bem-vindo') +
         (cargoVis && cargoVis !== 'outro' ? ', ' + cargoVis + ' ' + primeiroNome : ', ' + primeiroNome) + '!';
       var hora = new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
@@ -268,12 +283,14 @@ function confirmar() {
     .registrarCheckin({ cpf: valor('cpf'), nome: valor('nome'), cargo: valor('cargo'),
       partido: valor('partido'), orgao: valor('orgao'), municipio: valor('municipio'),
       instagram: valor('instagram'), telefone: valor('telefone'),
-      agendada: agendada, declaracao: declaracao });
+      agendada: agendada, declaracao: declaracao, atualizar: ATUALIZANDO });
 }
 
 var TOKEN = '';
 function entrarPainel() {
-  google.script.run.withSuccessHandler(function(r){ TOKEN=r.token; document.getElementById('loginPainel').style.display='none'; document.getElementById('painelConteudo').style.display='block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; carregarPainel(); carregarEquipe(); }).withFailureHandler(function(e){ mostrar('msgPainel', e.message, 'erro'); }).painelLogin(valor('emailPainel'), valor('pinPainel'));
+  var btnLogin = document.querySelector('#loginPainel button');
+  if (btnLogin) { if (btnLogin.disabled) return; btnLogin.disabled = true; }
+  google.script.run.withSuccessHandler(function(r){ document.getElementById('pinPainel').value=''; TOKEN=r.token; document.getElementById('loginPainel').style.display='none'; document.getElementById('painelConteudo').style.display='block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; carregarPainel(); carregarEquipe(); }).withFailureHandler(function(e){ if (btnLogin) btnLogin.disabled=false; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(valor('emailPainel'), valor('pinPainel'));
 }
 var VISITAS_HOJE = [];
 function renderVisitasHoje(lista) {
@@ -281,7 +298,7 @@ function renderVisitasHoje(lista) {
     ? lista.map(function (v) {
         return '<div class="item"><b>' + escHtml(v.nome) + '</b><small>' + escHtml(v.hora) +
           (v.agendada ? ' · Agendada: ' + escHtml(v.agendada) : '') + (v.declaracao === 'Sim' ? ' · <b>Pediu declaração</b>' : '') + '</small>' +
-          '<button onclick="abrirPessoa(' + v.idPessoa + ')">Abrir cadastro</button></div>';
+          '<button onclick="abrirPessoa(' + (Number(v.idPessoa) || 0) + ')">Abrir cadastro</button></div>';
       }).join('')
     : '<p>Nenhuma visita nesse filtro.</p>';
 }
@@ -310,7 +327,7 @@ function carregarPainel() {
 var timerBusca = null;
 function buscarDigitando() {
   clearTimeout(timerBusca);
-  if (valor('termo').length < 3) return;
+  if (valor('termo').length < 3) { document.getElementById('resultados').innerHTML = ''; return; }
   timerBusca = setTimeout(buscarPessoas, 500);
 }
 function buscarPessoas() {
@@ -321,7 +338,7 @@ function buscarPessoas() {
             return '<div class="item"><b>' + escHtml(p.nome) + '</b><small>' +
               escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) + '</small>' +
               '<small>' + escHtml([p.instagram, p.telefone].filter(Boolean).join(' · ')) + '</small>' +
-              '<button onclick="abrirPessoa(' + p.id + ')">Histórico e declaração</button></div>';
+              '<button onclick="abrirPessoa(' + (Number(p.id) || 0) + ')">Histórico e declaração</button></div>';
           }).join('')
         : '<p>Ninguém encontrado.</p>';
     })
@@ -331,7 +348,7 @@ function buscarPessoas() {
 
 function escHtml(x) {
   return String(x || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function abrirPessoa(idPessoa) {
@@ -364,11 +381,13 @@ function abrirPessoa(idPessoa) {
         '<button class="secundario" onclick="salvarPessoa(' + p.id + ')">Salvar cadastro</button></div>' +
         '<h2>Detalhes por visita (pauta e declaração)</h2>';
       html += r.visitas.length ? r.visitas.map(function (v) {
-          var status = v.declaracao
-            ? '<small><b>Declaração nº ' + v.declaracao.numero + '/' + v.declaracao.ano +
-              ' já emitida.</b> <a href="' + v.declaracao.linkPdf +
-              '" target="_blank">Reimprimir PDF</a></small>'
-            : '<small>Declaração ainda não gerada para esta visita.</small>';
+          var status = (v.declaracao && v.declaracao.numero)
+            ? '<small><b>Declaração nº ' + escHtml(v.declaracao.numero) + '/' + escHtml(v.declaracao.ano) +
+              ' já emitida.</b> <a href="' + escHtml(v.declaracao.linkPdf) +
+              '" target="_blank" rel="noopener">Reimprimir PDF</a></small>'
+            : (v.declaracao && v.declaracao.preGerada
+              ? '<small><b>Declaração pré-pronta, aguardando sua emissão para valer.</b></small>'
+              : '<small>Declaração ainda não gerada para esta visita.</small>');
           return '<div class="item"><b>' + escHtml(v.data) + '</b>' + status +
             '<label>Pauta</label><select onchange="document.getElementById(\'pauta' + v.idVisita + '\').value=this.value">' +
             '<option value="">Pauta pronta (opcional)</option>' +
@@ -457,8 +476,9 @@ function declaracao(idVisita) {
     .withSuccessHandler(function (r) {
       document.getElementById('msgPainel').innerHTML =
         'Declaração nº ' + r.numero + '/' + r.ano + ' gerada. ' +
-        '<a href="' + escHtml(r.linkPdf) + '" target="_blank">Abrir PDF para imprimir</a>';
+        '<a href="' + escHtml(r.linkPdf) + '" target="_blank" rel="noopener">Abrir PDF para imprimir</a>';
       document.getElementById('msgPainel').className = 'msg ok';
+      if (btn) { btn.disabled = false; btn.textContent = 'Gerar outra declaração'; }
     })
     .withFailureHandler(function (e) { if (btn) { btn.disabled = false; btn.textContent = 'Gerar declaração'; } mostrar('msgPainel', e.message, 'erro'); })
     .gerarDeclaracao(idVisita, valor('dest' + idVisita), valor('art' + idVisita), '', TOKEN);
@@ -482,13 +502,16 @@ function carregarEquipe() {
     .painelEquipe(TOKEN);
 }
 function cadastrarAssessor() {
+  var btnEq = document.getElementById('btnCadastrarAssessor');
+  if (btnEq) { if (btnEq.disabled) return; btnEq.disabled = true; }
   google.script.run
     .withSuccessHandler(function (r) {
+      if (btnEq) btnEq.disabled = false;
       mostrar('msgPainel', 'Cadastro feito e login validado. PIN de ' + r.nome + ': ' + r.pin +
         '. Mensagem pronta para enviar: ' + r.mensagemPronta, 'ok');
       carregarEquipe();
     })
-    .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) { if (btnEq) btnEq.disabled = false; mostrar('msgPainel', e.message, 'erro'); })
     .painelCadastrarAssessor({ nome: valor('eqNome'), email: valor('eqEmail'),
       cargo: valor('eqCargo'), nomeAssinatura: valor('eqAssinatura') }, TOKEN);
 }
