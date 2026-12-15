@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="description" content="Sistema oficial de check-in de visitantes do Gabinete do Deputado Federal Sanderson.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
  <meta name="google-site-verification" content="1-s5cCj-6xbjeFzTG5ox-G4llv393LaIblgB1Jh0iMg" />
  <title>Check-in Gabinete</title>
@@ -45,7 +45,7 @@
   <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/250px-Coat_of_arms_of_Brazil.svg.png" alt="Brasão da República" style="width:64px;height:auto">
   <h1>CHECK-IN GABINETE</h1>
   <p>Gabinete do Deputado Sanderson – PL/RS</p>
-  <p>Cada visita, uma conexão</p>
+  <p>Cada visita, uma conexão</p><div style="background:#fff3cd;color:#664d03;border-radius:9px;padding:10px 12px;margin:14px auto 0;max-width:560px;font-size:14px;font-weight:600">Aviso de segurança: este é o sistema oficial do gabinete. Nunca pedimos senha de banco ou dados de cartão.</div>
 </div>
 
 <div id="modoVisitante">
@@ -295,7 +295,7 @@ function entrarPainel() {
   btn.disabled = true; btn.textContent = 'Entrando...';
   mostrar('msgPainel', 'Entrando...', 'ok');
   var timer = setTimeout(function() { if (encerrado) return; encerrado = true; btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', 'O sistema demorou para responder. Tente de novo.', 'erro'); }, 20000);
-  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; document.getElementById('pinPainel').value = ''; TOKEN = r.token; document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
+  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
 }
 var VISITAS_HOJE = [];
 function renderVisitasHoje(lista) {
@@ -513,5 +513,5 @@ function cadastrarAssessor() {
       cargo: valor('eqCargo'), nomeAssinatura: valor('eqAssinatura') }, TOKEN);
 }
 </script>
-</body>
+<footer style="text-align:center;color:#5a6b7a;font-size:13px;line-height:1.5;padding:18px">Privacidade: os dados informados são usados apenas para o registro e o atendimento de visitas ao gabinete, conforme a Lei Geral de Proteção de Dados (LGPD).</footer> <script> (function () { var CHAVE = 'checkinGabineteSessao'; function limparSessao() { try { sessionStorage.removeItem(CHAVE); } catch (e) {} } var pin = document.getElementById('pinPainel'); if (pin) pin.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); entrarPainel(); } }); if (typeof mostrar === 'function') { var mostrarOriginal = mostrar; window.mostrar = function (id, texto, tipo) { mostrarOriginal(id, texto, tipo); var el = document.getElementById(id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; } if (typeof carregarPainel === 'function') { var carregarPainelOriginal = carregarPainel; window.carregarPainel = function () { var el = document.getElementById('visitasHoje'); if (el) el.innerHTML = '<p class="muted">Carregando visitas...</p>'; carregarPainelOriginal(); }; } if (typeof buscarPessoas === 'function') { var buscarPessoasOriginal = buscarPessoas; window.buscarPessoas = function () { var termo = document.getElementById('termo'); var el = document.getElementById('resultados'); if (el && termo && termo.value.trim()) el.innerHTML = '<p class="muted">Buscando...</p>'; buscarPessoasOriginal(); }; } if (typeof baixarRelatorio === 'function') { var baixarRelatorioOriginal = baixarRelatorio; window.baixarRelatorio = function () { mostrar('msgPainel', 'Gerando relatório...', 'ok'); baixarRelatorioOriginal(); }; } try { var modoPainel = document.getElementById('modoPainel'); var salva = JSON.parse(sessionStorage.getItem(CHAVE) || 'null'); if (salva && salva.token && (!modoPainel || getComputedStyle(modoPainel).display !== 'none')) { google.script.run.withSuccessHandler(function () { TOKEN = salva.token; document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; var ola = document.getElementById('olaAssessor'); if (ola) ola.textContent = salva.nome ? 'Olá, ' + salva.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = salva.papel === 'admin' ? 'block' : 'none'; carregarPainel(); if (salva.papel === 'admin' && typeof carregarEquipe === 'function') carregarEquipe(); }).withFailureHandler(function () { limparSessao(); }).painelResumo(salva.token); } } catch (e) {} })(); </script> </body>
 </html>
