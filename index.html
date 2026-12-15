@@ -244,13 +244,17 @@ function confirmar() {
   google.script.run
     .withSuccessHandler(function (r) {
       var primeiroNome = (r.nome || '').split(' ')[0];
+      var cargoVis = (valor('cargo') || '').toLowerCase();
+      var feminino = /a$/.test(cargoVis) || /secretária|vereadora|prefeita|assessora|diretora|servidora/.test(cargoVis);
+      var boasVindas = (feminino ? 'Bem-vinda' : 'Bem-vindo') +
+        (cargoVis && cargoVis !== 'outro' ? ', ' + cargoVis + ' ' + primeiroNome : ', ' + primeiroNome) + '!';
       var hora = new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
       document.getElementById('sucessoTitulo').textContent = r.jaRegistradoHoje
         ? 'Você já fez check-in hoje, ' + primeiroNome
-        : 'Pronto, ' + primeiroNome + '!';
+        : boasVindas;
       document.getElementById('sucessoTexto').textContent = r.jaRegistradoHoje
         ? 'Seu registro de hoje já está feito. Pode aguardar que já te chamam.'
-        : 'Seu check-in foi feito às ' + hora + '. Pode aguardar que já te chamam. Seja bem-vindo(a) ao gabinete!';
+        : 'Seu check-in foi feito às ' + hora + '. Pode aguardar que já te chamam.';
       document.getElementById('sucesso').style.display = 'block';
       document.getElementById('msgVisitante').style.display = 'none';
       document.getElementById('formulario').style.display = 'none';
