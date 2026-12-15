@@ -395,15 +395,15 @@ function abrirPessoa(idPessoa) {
             '<label>Observações</label><textarea id="obs' + v.idVisita + '">' +
             escHtml(v.observacoes) + '</textarea>' +
             '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ')">Salvar pauta</button>' +
-            '<label>Instituição destinatária da declaração</label>' +
+            '<label>Declaração (informações pré-
             '<input id="dest' + v.idVisita + '" value="' + escHtml(v.destinataria) + '">' +
-            '<label>Artigo</label><select id="art' + v.idVisita + '" onchange="conferirArtigo(' + v.idVisita + ')">' +
-            '<option value="o"' + (v.artigo === 'o' ? ' selected' : '') + '>o</option>' +
-            '<option value="a"' + (v.artigo === 'a' ? ' selected' : '') + '>a</option></select>' +
-            '<div class="item" style="background:#fff8e1;border-color:#e3c878">' +
-            '<small>Confira antes de emitir, artigo + cargo + nome:</small>' +
-            '<b id="conf' + v.idVisita + '">' + escHtml(v.artigo) + ' ' +
-            escHtml(p.cargo) + ' ' + escHtml(p.nome) + '</b></div>' +
+             
+             
+             
+             
+             
+             
+             
             '<button id="btnDecl' + v.idVisita + '" onclick="declaracao(' + v.idVisita + ')">' +
             (v.declaracao && v.declaracao.numero ? 'Gerar outra declaração' : (v.declaracao && v.declaracao.preGerada ? 'Emitir declaração pré-pronta' : 'Gerar declaração')) + '</button></div>';
         }).join('') : '<p>Sem visitas registradas.</p>';
@@ -458,13 +458,6 @@ function salvarPauta(idVisita) {
     .painelSalvarPauta(idVisita, valor('pauta' + idVisita), valor('obs' + idVisita), TOKEN);
 }
 
-function conferirArtigo(idVisita) {
-  var conf = document.getElementById('conf' + idVisita);
-  if (!conf) return;
-  var partes = conf.textContent.trim().split(/\s+/);
-  partes[0] = valor('art' + idVisita);
-  conf.textContent = partes.join(' ');
-}
 
 function declaracao(idVisita) {
   var btn = document.getElementById('btnDecl' + idVisita);
@@ -479,7 +472,7 @@ function declaracao(idVisita) {
       if (btn) { btn.disabled = false; btn.textContent = 'Gerar outra declaração'; }
     })
     .withFailureHandler(function (e) { if (btn) { btn.disabled = false; btn.textContent = 'Gerar declaração'; } mostrar('msgPainel', e.message, 'erro'); })
-    .gerarDeclaracao(idVisita, valor('dest' + idVisita), valor('art' + idVisita), '', TOKEN);
+    .gerarDeclaracao(idVisita, valor('dest' + idVisita), '', '', TOKEN);
 }
 
 
