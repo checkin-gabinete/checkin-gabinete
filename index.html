@@ -114,7 +114,7 @@
   <div id="resultados"></div>
   <div id="detalhe"></div>
 
-  <div id="secaoEquipe" style="display:none">
+  <h2>Relatório do mês</h2>       <button class="secundario" onclick="carregarRelatorio()">Ver relatório</button>       <div id="relatorio"></div>       <button id="btnAdministracao" class="secundario" style="display:none" onclick="abrirAdministracao()">Administração</button>     </div>     <div id="telaAdministracao" style="display:none">       <button class="secundario" onclick="voltarPainel()">Voltar ao painel</button>       <h2>Administração</h2>       <div id="secaoEquipe" style="display:none">
   <h2>Equipe do painel</h2>
   <div id="equipeLista"></div>
   <div class="item">
@@ -127,9 +127,7 @@
     <small>O PIN é gerado e o login é testado antes de você avisar a pessoa.</small>
   </div>
   </div>
-  <h2>Relatório do mês</h2>
-  <button class="secundario" onclick="carregarRelatorio()">Ver relatório</button>
-  <div id="relatorio"></div>
+   
   </div>
   <div class="msg" id="msgPainel"></div>
 </div>
@@ -290,7 +288,7 @@ var TOKEN = '';
 function entrarPainel() {
   var btnLogin = document.querySelector('#loginPainel button');
   if (btnLogin) { if (btnLogin.disabled) return; btnLogin.disabled = true; }
-  google.script.run.withSuccessHandler(function(r){ document.getElementById('pinPainel').value=''; TOKEN=r.token; document.getElementById('loginPainel').style.display='none'; document.getElementById('painelConteudo').style.display='block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; carregarPainel(); carregarEquipe(); }).withFailureHandler(function(e){ if (btnLogin) btnLogin.disabled=false; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(valor('emailPainel'), valor('pinPainel'));
+  google.script.run.withSuccessHandler(function(r){ document.getElementById('pinPainel').value=''; TOKEN=r.token; document.getElementById('loginPainel').style.display='none'; document.getElementById('painelConteudo').style.display='block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; document.getElementById('btnAdministracao').style.display = r.admin ? '' : 'none'; carregarPainel(); }).withFailureHandler(function(e){ if (btnLogin) btnLogin.disabled=false; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(valor('emailPainel'), valor('pinPainel'));
 }
 var VISITAS_HOJE = [];
 function renderVisitasHoje(lista) {
@@ -486,7 +484,7 @@ function declaracao(idVisita) {
 
 
 
-function carregarEquipe() {
+function abrirAdministracao() { document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('telaAdministracao').style.display = 'block'; carregarEquipe(); } function voltarPainel() { document.getElementById('telaAdministracao').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; } function carregarEquipe() {
   google.script.run
     .withSuccessHandler(function (lista) {
       document.getElementById('secaoEquipe').style.display = 'block';
@@ -494,7 +492,7 @@ function carregarEquipe() {
         ? lista.map(function (a) {
             return '<div class="item"><b>' + escHtml(a.nome) + '</b><small>' +
               escHtml(a.cargo) + ' · ' + escHtml(a.email) +
-              (a.temPin ? ' · PIN cadastrado' : ' · sem PIN') + '</small></div>';
+              (a.temPin ? ' · PIN cadastrado' : ' · sem PIN') + (a.adminPrincipal ? ' · Administrador principal' : (a.admin ? ' · Administrador' : '')) + '</small></div>';
           }).join('')
         : '<p>Nenhum assessor cadastrado.</p>';
     })
