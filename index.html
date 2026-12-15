@@ -257,8 +257,8 @@ function carregarPainel() {
       document.getElementById('totalHoje').textContent = r.visitasHoje.length;
       document.getElementById('visitasHoje').innerHTML = r.visitasHoje.length
         ? r.visitasHoje.map(function (v) {
-            return '<div class="item"><b>' + v.nome + '</b><small>' + v.hora +
-              (v.agendada ? ' · Agendada: ' + v.agendada : '') + (v.declaracao === 'Sim' ? ' · <b>Pediu declaração</b>' : '') + '</small>' +
+            return '<div class="item"><b>' + escHtml(v.nome) + '</b><small>' + escHtml(v.hora) +
+              (v.agendada ? ' · Agendada: ' + escHtml(v.agendada) : '') + (v.declaracao === 'Sim' ? ' · <b>Pediu declaração</b>' : '') + '</small>' +
               '<button onclick="abrirPessoa(' + v.idPessoa + ')">Abrir cadastro</button></div>';
           }).join('')
         : '<p>Nenhuma visita registrada hoje ainda.</p>';
@@ -272,9 +272,9 @@ function buscarPessoas() {
     .withSuccessHandler(function (lista) {
       document.getElementById('resultados').innerHTML = lista.length
         ? lista.map(function (p) {
-            return '<div class="item"><b>' + p.nome + '</b><small>' +
-              [p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ') + '</small>' +
-              '<small>' + [p.instagram, p.telefone].filter(Boolean).join(' · ') + '</small>' +
+            return '<div class="item"><b>' + escHtml(p.nome) + '</b><small>' +
+              escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) + '</small>' +
+              '<small>' + escHtml([p.instagram, p.telefone].filter(Boolean).join(' · ')) + '</small>' +
               '<button onclick="abrirPessoa(' + p.id + ')">Histórico e declaração</button></div>';
           }).join('')
         : '<p>Ninguém encontrado.</p>';
@@ -323,7 +323,7 @@ function abrirPessoa(idPessoa) {
               ' já emitida.</b> <a href="' + v.declaracao.linkPdf +
               '" target="_blank">Reimprimir PDF</a></small>'
             : '<small>Declaração ainda não gerada para esta visita.</small>';
-          return '<div class="item"><b>' + v.data + '</b>' + status +
+          return '<div class="item"><b>' + escHtml(v.data) + '</b>' + status +
             '<label>Pauta</label><input id="pauta' + v.idVisita + '" value="' + escHtml(v.pauta) + '">' +
             '<label>Observações</label><textarea id="obs' + v.idVisita + '">' +
             escHtml(v.observacoes) + '</textarea>' +
@@ -337,7 +337,7 @@ function abrirPessoa(idPessoa) {
             '<small>Confira antes de emitir, artigo + cargo + nome:</small>' +
             '<b id="conf' + v.idVisita + '">' + escHtml(v.artigo) + ' ' +
             escHtml(p.cargo) + ' ' + escHtml(p.nome) + '</b></div>' +
-            '<button onclick="declaracao(' + v.idVisita + ')">' +
+            '<button id="btnDecl' + v.idVisita + '" onclick="declaracao(' + v.idVisita + ')">' +
             (v.declaracao ? 'Gerar outra declaração' : 'Gerar declaração') + '</button></div>';
         }).join('') : '<p>Sem visitas registradas.</p>';
       document.getElementById('detalhe').innerHTML = html;
@@ -373,7 +373,7 @@ function carregarRelatorio() {
   google.script.run
     .withSuccessHandler(function (r) {
       document.getElementById('relatorio').innerHTML =
-        '<div class="item"><b>' + r.totalMes + ' visitas em ' + r.mes + '</b><small>' +
+        '<div class="item"><b>' + r.totalMes + ' visitas em ' + escHtml(r.mes) + '</b><small>' +
         r.declaracoesPedidas + ' declarações pedidas no check-in · ' +
         r.declaracoesEmitidas + ' emitidas</small></div>' +
         barras('Por partido', r.porPartido) +
@@ -400,15 +400,17 @@ function conferirArtigo(idVisita) {
 }
 
 function declaracao(idVisita) {
+  var btn = document.getElementById('btnDecl' + idVisita);
+  if (btn) { if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Gerando...'; }
   mostrar('msgPainel', 'Gerando declaração...', 'ok');
   google.script.run
     .withSuccessHandler(function (r) {
       document.getElementById('msgPainel').innerHTML =
         'Declaração nº ' + r.numero + '/' + r.ano + ' gerada. ' +
-        '<a href="' + r.linkPdf + '" target="_blank">Abrir PDF para imprimir</a>';
+        '<a href="' + escHtml(r.linkPdf) + '" target="_blank">Abrir PDF para imprimir</a>';
       document.getElementById('msgPainel').className = 'msg ok';
     })
-    .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) { if (btn) { btn.disabled = false; btn.textContent = 'Gerar declaração'; } mostrar('msgPainel', e.message, 'erro'); })
     .gerarDeclaracao(idVisita, valor('dest' + idVisita), valor('art' + idVisita), '', TOKEN);
 }
 
