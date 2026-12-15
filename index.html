@@ -293,7 +293,7 @@ function entrarPainel() {
   btn.disabled = true; btn.textContent = 'Entrando...';
   mostrar('msgPainel', 'Entrando...', 'ok');
   var timer = setTimeout(function() { if (encerrado) return; encerrado = true; btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', 'O sistema demorou para responder. Tente de novo.', 'erro'); }, 20000);
-  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; document.getElementById('pinPainel').value = ''; TOKEN = r.token; document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; document.getElementById('btnAdministracao').style.display = r.admin ? '' : 'none'; carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
+  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; document.getElementById('pinPainel').value = ''; TOKEN = r.token; document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
 }
 var VISITAS_HOJE = [];
 function renderVisitasHoje(lista) {
@@ -482,7 +482,7 @@ function declaracao(idVisita) {
 
 
 
-function abrirAdministracao() { document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('telaAdministracao').style.display = 'block'; carregarEquipe(); } function voltarPainel() { document.getElementById('telaAdministracao').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; } function carregarEquipe() {
+function abrirAdministracao() { document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('telaAdministracao').style.display = 'block';  } function voltarPainel() { document.getElementById('telaAdministracao').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; } function carregarEquipe() {
   google.script.run
     .withSuccessHandler(function (lista) {
       document.getElementById('secaoEquipe').style.display = 'block';
@@ -505,7 +505,7 @@ function cadastrarAssessor() {
       if (btnEq) btnEq.disabled = false;
       mostrar('msgPainel', 'Cadastro feito e login validado. PIN de ' + r.nome + ': ' + r.pin +
         '. Mensagem pronta para enviar: ' + r.mensagemPronta, 'ok');
-      carregarEquipe();
+      
     })
     .withFailureHandler(function (e) { if (btnEq) btnEq.disabled = false; mostrar('msgPainel', e.message, 'erro'); })
     .painelCadastrarAssessor({ nome: valor('eqNome'), email: valor('eqEmail'),
