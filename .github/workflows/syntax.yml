@@ -1,0 +1,17 @@
+name: check
+on: [push, workflow_dispatch]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 <<'PY'
+          import re
+          s=open('index.html').read()
+          scripts=re.findall(r'<script>(.*?)</script>',s,re.S)
+          for i,sc in enumerate(scripts):
+              open(f'/tmp/s{i}.js','w').write(sc)
+              print(i,len(sc))
+          PY
+          for f in /tmp/s*.js; do echo $f; node --check $f; done
