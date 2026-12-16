@@ -120,7 +120,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxlM59m9FaNAySXTFogvw_17_
         if (prop === 'withFailureHandler') return function (fn) { return runner(onOk, fn); };
         return function () {
           var args = Array.prototype.slice.call(arguments);
-          var ctrl = new AbortController(); var timer = setTimeout(function () { ctrl.abort(); }, 30000); fetch(API_URL, { signal: ctrl.signal,
+          var ctrl = new AbortController(); var timer = setTimeout(function () { ctrl.abort(); }, prop === 'gerarDeclaracao' ? 120000 : 30000); fetch(API_URL, { signal: ctrl.signal,
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ acao: String(prop), args: args })
@@ -324,7 +324,7 @@ function salvarPauta(idVisita) {
 function declaracao(idVisita) {
   var btn = document.getElementById('btnDecl' + idVisita);
   if (btn) { if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Gerando...'; }
-  mostrar('msgPainel', 'Gerando declaração...', 'ok');
+  mostrar('msgPainel', 'Gerando declaração... Pode levar até 2 minutos; não feche esta tela.', 'ok');
   google.script.run
     .withSuccessHandler(function (r) {
       document.getElementById('msgPainel').innerHTML =
