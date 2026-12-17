@@ -38,6 +38,13 @@
   .historico-resumo .visita-linha:last-child { border-bottom: 0; }
   .historico-resumo .visita-linha b { color: #123a6d; white-space: nowrap; }
   .historico-resumo .visita-linha small { color: #5a6b7a; text-align: right; }
+  .selfie-box { text-align:left; border:1px solid #cfe0f2; background:#f7fbff;
+    border-radius:12px; padding:16px; margin-top:18px; }
+  .selfie-box h3 { margin:0 0 8px; font-size:18px; color:#123a6d; }
+  .selfie-box p { color:#425466; line-height:1.45; }
+  .selfie-box img { display:none; width:100%; max-height:420px; object-fit:cover;
+    border-radius:12px; margin-top:12px; }
+  button.claro { background:#fff; color:#123a6d; border:1px solid #b9c9da; }
 </style>
 <link rel="canonical" href="https://checkin-gabinete.github.io/checkin-gabinete/">
 <meta name="robots" content="index, follow">
@@ -68,6 +75,11 @@
     <div class="item"><b id="recNome"></b><small id="recDados"></small></div>
     <label>A visita foi previamente agendada?</label>
     <select id="agendadaRec"><option>Não</option><option>Sim</option></select>
+    <div id="instagramRecBox" style="display:none">
+      <label for="instagramRec">Seu Instagram (obrigatório)</label>
+      <input id="instagramRec" placeholder="@seuinstagram ou @naotem" autocomplete="off">
+      <p style="font-size:12px;color:#5a6b7a;margin:6px 0 0">Se você não tiver Instagram, preencha @naotem.</p>
+    </div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="declaracaoRec" style="width:auto"> Vou precisar de declaração de comparecimento</label>
     <button id="btnConfirmarRec" onclick="confirmar()">Confirmar check-in</button>
     <button class="secundario" onclick="atualizarDados()">Atualizar meus dados</button>
@@ -81,7 +93,7 @@
     <label>Órgão ou instituição</label><input id="orgao">
     <label>Município/UF</label><input id="municipio" placeholder="Cidade/UF ou Brasília/DF">
     <div class="linha">
-      <div><label>Instagram</label><input id="instagram" placeholder="@seuinstagram"></div>
+      <div><label>Instagram (obrigatório)</label><input id="instagram" placeholder="@seuinstagram ou @naotem" autocomplete="off"><p style="font-size:12px;color:#5a6b7a;margin:6px 0 0">Se não tiver, preencha @naotem.</p></div>
       <div><label>Telefone (DDD + número)</label><input id="telefone" inputmode="tel"></div>
     </div>
     <label>A visita foi previamente agendada?</label>
@@ -93,6 +105,21 @@
     <div style="font-size:44px;color:#1a7f4b">✓</div>
     <h2 id="sucessoTitulo" style="margin:8px 0 4px"></h2>
     <p id="sucessoTexto" style="color:#5a6b7a;margin:0"></p>
+    <div id="selfieBox" class="selfie-box" style="display:none">
+      <h3>Quer registrar uma selfie? É opcional.</h3>
+      <p>Seu check-in já está concluído. A selfie serve somente para o registro interno desta visita no gabinete e não será publicada sem uma autorização separada. Você pode pular sem nenhum prejuízo.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:600">
+        <input type="checkbox" id="consentimentoSelfie" style="width:auto;margin-top:3px" onchange="atualizarBotaoSelfie()">
+        <span>Autorizo o gabinete a guardar esta selfie no registro interno da minha visita.</span>
+      </label>
+      <input type="file" id="arquivoSelfie" accept="image/*" capture="user" style="display:none" onchange="prepararSelfie(event)">
+      <img id="previaSelfie" alt="Prévia da sua selfie">
+      <button id="btnTirarSelfie" class="secundario" onclick="tirarSelfie()" disabled>Marque a autorização para tirar a selfie</button>
+      <button id="btnEnviarSelfie" onclick="enviarSelfie()" style="display:none">Enviar selfie</button>
+      <button id="btnOutraSelfie" class="claro" onclick="tirarSelfie()" style="display:none">Tirar outra</button>
+      <button id="btnPularSelfie" class="claro" onclick="pularSelfie()">Pular selfie</button>
+      <div class="msg" id="msgSelfie"></div>
+    </div>
   </div>
   <div class="msg" id="msgVisitante"></div>
 </div>
@@ -152,6 +179,118 @@ function mostrar(id, texto, tipo) {
 }
 function valor(id) { return document.getElementById(id).value.trim(); }
 
+var TEM_INSTAGRAM_SALVO = false;
+var SELFIE_TOKEN = '';
+var SELFIE_DATA_URL = '';
+function normalizarInstagramTela(valorBruto) {
+  var instagram = String(valorBruto || '').trim().replace(/\s+/g, '');
+  if (instagram && instagram.charAt(0) !== '@') instagram = '@' + instagram;
+  return instagram;
+}
+function instagramValidoTela(instagram) {
+  return /^@[A-Za-z0-9._]{1,30}$/.test(instagram) && instagram.indexOf('..') === -1;
+}
+function atualizarBotaoSelfie() {
+  var autorizado = document.getElementById('consentimentoSelfie').checked;
+  var btn = document.getElementById('btnTirarSelfie');
+  btn.disabled = !autorizado;
+  btn.textContent = autorizado ? 'Tirar selfie' : 'Marque a autorização para tirar a selfie';
+}
+function mostrarSelfieOpcional(resultado) {
+  SELFIE_TOKEN = resultado && resultado.selfieToken ? resultado.selfieToken : '';
+  SELFIE_DATA_URL = '';
+  var box = document.getElementById('selfieBox');
+  if (!SELFIE_TOKEN || (resultado && resultado.selfieJaRegistrada)) {
+    box.style.display = 'none'; return;
+  }
+  document.getElementById('consentimentoSelfie').checked = false;
+  document.getElementById('arquivoSelfie').value = '';
+  document.getElementById('previaSelfie').style.display = 'none';
+  document.getElementById('btnEnviarSelfie').style.display = 'none';
+  document.getElementById('btnOutraSelfie').style.display = 'none';
+  document.getElementById('btnPularSelfie').style.display = 'block';
+  atualizarBotaoSelfie();
+  box.style.display = 'block';
+}
+function tirarSelfie() {
+  if (!document.getElementById('consentimentoSelfie').checked) {
+    mostrar('msgSelfie', 'Marque a autorização ou toque em Pular selfie. Seu check-in já está feito.', 'erro');
+    return;
+  }
+  document.getElementById('arquivoSelfie').click();
+}
+function prepararSelfie(evento) {
+  var arquivo = evento.target.files && evento.target.files[0];
+  if (!arquivo) {
+    mostrar('msgSelfie', 'Nenhuma foto foi tirada. Você pode tentar de novo ou pular; seu check-in já está feito.', 'erro');
+    return;
+  }
+  if (!/^image\//.test(arquivo.type || '')) {
+    mostrar('msgSelfie', 'Esse arquivo não é uma imagem. Tente tirar a selfie ou pule.', 'erro');
+    return;
+  }
+  var url = URL.createObjectURL(arquivo);
+  var imagem = new Image();
+  imagem.onload = function () {
+    try {
+      var maiorLado = 900;
+      var escala = Math.min(1, maiorLado / Math.max(imagem.naturalWidth, imagem.naturalHeight));
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(imagem.naturalWidth * escala));
+      canvas.height = Math.max(1, Math.round(imagem.naturalHeight * escala));
+      canvas.getContext('2d').drawImage(imagem, 0, 0, canvas.width, canvas.height);
+      SELFIE_DATA_URL = canvas.toDataURL('image/jpeg', 0.82);
+      var previa = document.getElementById('previaSelfie');
+      previa.src = SELFIE_DATA_URL; previa.style.display = 'block';
+      document.getElementById('btnTirarSelfie').style.display = 'none';
+      document.getElementById('btnEnviarSelfie').style.display = 'block';
+      document.getElementById('btnOutraSelfie').style.display = 'block';
+      mostrar('msgSelfie', 'Confira a foto. Só será enviada se você tocar em Enviar selfie.', 'ok');
+    } catch (e) {
+      mostrar('msgSelfie', 'Não consegui preparar a foto neste aparelho. Você pode pular; seu check-in já está feito.', 'erro');
+    } finally { URL.revokeObjectURL(url); }
+  };
+  imagem.onerror = function () {
+    URL.revokeObjectURL(url);
+    mostrar('msgSelfie', 'Não consegui abrir a foto. Tente outra ou pule; seu check-in já está feito.', 'erro');
+  };
+  imagem.src = url;
+}
+function encerrarSelfie(mensagem) {
+  SELFIE_TOKEN = ''; SELFIE_DATA_URL = '';
+  document.getElementById('arquivoSelfie').value = '';
+  document.getElementById('selfieBox').style.display = 'none';
+  mostrar('msgVisitante', mensagem, 'ok');
+}
+function pularSelfie() {
+  encerrarSelfie('Tudo certo. Você pulou a selfie e seu check-in continua registrado.');
+}
+function enviarSelfie() {
+  if (!SELFIE_TOKEN || !SELFIE_DATA_URL) {
+    mostrar('msgSelfie', 'Tire a selfie primeiro ou toque em Pular selfie.', 'erro'); return;
+  }
+  if (!document.getElementById('consentimentoSelfie').checked) {
+    mostrar('msgSelfie', 'Marque a autorização para enviar ou toque em Pular selfie.', 'erro'); return;
+  }
+  var btn = document.getElementById('btnEnviarSelfie');
+  btn.disabled = true; btn.textContent = 'Enviando selfie...';
+  google.script.run
+    .withSuccessHandler(function () {
+      btn.disabled = false; btn.textContent = 'Enviar selfie';
+      encerrarSelfie('Selfie registrada. Obrigado! Seu check-in está concluído.');
+    })
+    .withFailureHandler(function (e) {
+      btn.disabled = false; btn.textContent = 'Tentar enviar de novo';
+      mostrar('msgSelfie', (e.message || 'Não foi possível enviar a selfie.') +
+        ' Seu check-in continua registrado; você pode tentar de novo ou pular.', 'erro');
+    })
+    .registrarSelfieVisitante(SELFIE_TOKEN, {
+      consentimentoSelfie: true,
+      versaoConsentimento: 'selfie-v1-2026-12-16',
+      imagemDataUrl: SELFIE_DATA_URL
+    });
+}
+
 function buscar() {
   var btn = document.getElementById('btnBuscar'); btn.disabled = true;
   google.script.run
@@ -179,9 +318,12 @@ function buscar() {
           'Já salvo (' + r.telefoneSalvo + '), deixe em branco para manter';
         if (r.instagramSalvo) document.getElementById('instagram').placeholder =
           'Já salvo (' + r.instagramSalvo + '), deixe em branco para manter';
+        TEM_INSTAGRAM_SALVO = !!r.temInstagram;
+        document.getElementById('instagramRecBox').style.display = TEM_INSTAGRAM_SALVO ? 'none' : 'block';
         document.getElementById('reconhecido').style.display = 'block';
         mostrar('msgVisitante', 'Que bom te ver de novo! É só confirmar o check-in.', 'ok');
       } else {
+        TEM_INSTAGRAM_SALVO = false;
         document.getElementById('formulario').style.display = 'block';
         mostrar('msgVisitante', 'Primeira visita? Preencha seus dados para concluir o check-in.', 'ok');
       }
@@ -212,6 +354,13 @@ function confirmar() {
   var rec = document.getElementById('reconhecido').style.display === 'block';
   var agendada = rec ? valor('agendadaRec') : valor('agendada');
   var declaracao = document.getElementById(rec ? 'declaracaoRec' : 'declaracao').checked;
+  var instagramInformado = normalizarInstagramTela(rec && !ATUALIZANDO ? valor('instagramRec') : valor('instagram'));
+  if ((!rec || ATUALIZANDO || !TEM_INSTAGRAM_SALVO) && !instagramValidoTela(instagramInformado)) {
+    btn.disabled = false; if (btnRec) btnRec.disabled = false;
+    mostrar('msgVisitante', 'Informe seu Instagram. Se você não tiver Instagram, preencha @naotem.', 'erro');
+    document.getElementById(rec && !ATUALIZANDO ? 'instagramRec' : 'instagram').focus();
+    return;
+  }
   google.script.run
     .withSuccessHandler(function (r) {
       var primeiroNome = (r.nome || '').split(' ')[0];
@@ -231,6 +380,7 @@ function confirmar() {
       document.getElementById('formulario').style.display = 'none';
       document.getElementById('reconhecido').style.display = 'none';
       document.getElementById('btnBuscar').style.display = 'none';
+      mostrarSelfieOpcional(r);
     })
     .withFailureHandler(function (e) {
       btn.disabled = false; if (btnRec) btnRec.disabled = false;
@@ -238,7 +388,7 @@ function confirmar() {
     })
     .registrarCheckin({ cpf: valor('cpf'), nome: valor('nome'), cargo: valor('cargo'),
       partido: valor('partido'), orgao: valor('orgao'), municipio: valor('municipio'),
-      instagram: valor('instagram'), telefone: valor('telefone'),
+      instagram: instagramInformado, telefone: valor('telefone'),
       agendada: agendada, declaracao: declaracao, atualizar: ATUALIZANDO });
 }
 
