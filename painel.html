@@ -158,7 +158,8 @@ function renderVisitasHoje(lista) {
   document.getElementById('visitasHoje').innerHTML = lista.length
     ? lista.map(function (v) {
         return '<div class="item"><b>' + escHtml(v.nome) + '</b><small>' + escHtml(v.hora) +
-          (v.agendada ? ' · Agendada: ' + escHtml(v.agendada) : '') + (v.declaracao === 'Sim' ? ' · <b>Pediu declaração</b>' : '') + '</small>' +
+          (v.agendada ? ' · Agendada: ' + escHtml(v.agendada) : '') + (v.declaracao === 'Sim' ? ' · <b>Pediu declaração</b>' : '') +
+          (v.temSelfie ? ' · <b>Com selfie</b>' : ' · Sem selfie') + '</small>' +
           '<button onclick="abrirPessoa(' + (Number(v.idPessoa) || 0) + ')">Abrir cadastro</button></div>';
       }).join('')
     : '<p>Nenhuma visita nesse filtro.</p>';
@@ -227,6 +228,7 @@ function abrirPessoa(idPessoa) {
             detalhes.push(v.declaracao && v.declaracao.numero
               ? 'Declaração nº ' + v.declaracao.numero + '/' + v.declaracao.ano
               : (v.declaracao && v.declaracao.preGerada ? 'Declaração pré-pronta' : 'Sem declaração'));
+            detalhes.push(v.temSelfie ? 'Com selfie' : 'Sem selfie');
             return '<div class="visita-linha"><b>' + escHtml(v.data) + '</b>' +
               '<small>' + escHtml(detalhes.join(' · ')) + '</small></div>';
           }).join('') + '</div>'
@@ -249,7 +251,12 @@ function abrirPessoa(idPessoa) {
             : (v.declaracao && v.declaracao.preGerada
               ? '<small><b>Declaração pré-pronta, aguardando sua emissão para valer.</b></small>'
               : '<small>Declaração ainda não gerada para esta visita.</small>');
-          return '<div class="item"><b>' + escHtml(v.data) + '</b>' + status +
+          var selfie = v.temSelfie
+            ? '<small><b>Selfie registrada' + (v.selfieRegistradaEm ? ' em ' + escHtml(v.selfieRegistradaEm) : '') + '.</b></small>' +
+              '<button class="secundario" onclick="verSelfie(' + (Number(v.idVisita) || 0) + ', this)">Ver selfie</button>' +
+              '<div id="selfie' + (Number(v.idVisita) || 0) + '"></div>'
+            : '<small>Sem selfie nesta visita.</small>';
+          return '<div class="item"><b>' + escHtml(v.data) + '</b>' + status + selfie +
             '<label>Pauta</label><select onchange="document.getElementById(\'pauta' + v.idVisita + '\').value=this.value">' +
             '<option value="">Pauta pronta (opcional)</option>' +
             '<option>Demandas do município</option><option>Emenda parlamentar</option>' +
@@ -274,6 +281,24 @@ function abrirPessoa(idPessoa) {
     })
     .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
     .painelDetalhe(idPessoa, TOKEN);
+}
+
+function verSelfie(idVisita, btn) {
+  var caixa = document.getElementById('selfie' + idVisita);
+  if (!caixa) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'Carregando selfie...'; }
+  google.script.run
+    .withSuccessHandler(function (r) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Ver selfie'; }
+      caixa.innerHTML = '<img alt="Selfie do visitante" style="width:100%;max-width:360px;border-radius:12px;margin-top:10px" src="' +
+        escHtml(r.imagemDataUrl) + '">' +
+        (r.registradaEm ? '<small>Registrada em ' + escHtml(r.registradaEm) + '.</small>' : '');
+    })
+    .withFailureHandler(function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Ver selfie'; }
+      caixa.innerHTML = '<small>' + escHtml(e.message || 'Não foi possível carregar a selfie.') + '</small>';
+    })
+    .painelSelfie(idVisita, TOKEN);
 }
 
 function salvarPessoa(idPessoa) {
