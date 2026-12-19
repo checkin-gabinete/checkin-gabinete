@@ -68,3 +68,71 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
 .declaracao-unica h3{margin:0 0 4px;font-size:16px;font-weight:750;color:var(--azul-950)}
 .declaracao-unica small{display:block;margin-top:6px;line-height:1.45}
 .declaracao-unica label{margin-top:14px}
+
+
+/* Pagina do visitante reorganizada (previa aprovada 19/12/2026):
+   topo fixo, abas Visitas/Declaracao/Cadastro, declaracao em duas
+   colunas com previa ao vivo, historico limpo, acoes no topo. */
+body.visitante-aberto .cartao{max-width:1080px}
+.v-topo{position:sticky;top:8px;z-index:20;background:var(--superficie);border:1px solid var(--linha);border-radius:20px;box-shadow:var(--sombra);padding:16px 18px;margin-top:18px}
+.v-linha{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.v-foto{width:72px;height:72px;border-radius:50%;background:var(--azul-800);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex:none;border:3px solid var(--ouro-500)}
+.v-quem{min-width:200px;flex:1}
+.v-quem h2{margin:0;font-size:22px;font-weight:800;color:var(--azul-950)}
+.v-sub{margin-top:3px;color:var(--tinta-2);font-size:14.5px;line-height:1.5}
+.v-sub a{color:var(--azul-700);font-weight:650;text-decoration:none}
+.v-sub a:hover{text-decoration:underline}
+.v-selo{display:inline-block;background:var(--verde-50);color:var(--verde-700);border:1px solid #bfe3cf;border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px;margin-left:8px;vertical-align:2px}
+.v-acoes{display:flex;gap:10px;flex-wrap:wrap}
+.v-acoes button{width:auto;margin-top:0;padding:13px 18px}
+.v-btn{display:inline-block;padding:13px 18px;border-radius:var(--raio-sm);font-weight:700;font-size:15px;text-decoration:none;text-align:center}
+.v-btn.claro{background:var(--superficie);color:var(--azul-800);border:1.5px solid var(--linha-forte)}
+.v-btn.claro:hover{background:var(--azul-50)}
+.v-abas{display:flex;gap:6px;margin-top:16px;border-top:1px solid var(--linha);padding-top:12px}
+.v-aba{flex:1;width:auto;margin-top:0;background:transparent;color:var(--tinta-2);box-shadow:none;padding:12px 8px;font-size:15px}
+.v-aba:hover:not(:disabled){background:var(--azul-50);transform:none}
+.v-aba.ativa{background:var(--azul-800);color:#fff}
+.v-aba .v-conta{background:rgba(255,255,255,.22);border-radius:999px;padding:1px 8px;font-size:12.5px;margin-left:6px}
+.v-aba:not(.ativa) .v-conta{background:var(--azul-100);color:var(--azul-800)}
+.v-painel-aba{display:none;margin-top:18px}
+.v-painel-aba.ativa{display:block}
+.v-cartao{background:var(--superficie);border:1px solid var(--linha);border-radius:20px;box-shadow:var(--sombra);padding:22px}
+.v-cartao h3{margin:0 0 4px;font-size:17px;font-weight:800;color:var(--azul-950)}
+.v-ajuda{color:var(--tinta-2);font-size:14px;line-height:1.5;margin:0 0 8px}
+.v-linha-tempo{list-style:none;margin:14px 0 0;padding:0;position:relative}
+.v-linha-tempo:before{content:"";position:absolute;left:11px;top:8px;bottom:8px;width:2px;background:var(--linha)}
+.v-linha-tempo li{position:relative;padding:0 0 22px 42px}
+.v-linha-tempo li:last-child{padding-bottom:4px}
+.v-ponto{position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:50%;background:var(--superficie);border:3px solid var(--ouro-500)}
+.v-quando{font-weight:800;color:var(--azul-950);font-size:15.5px}
+.v-detalhe{color:var(--tinta-2);font-size:14.5px;line-height:1.55;margin-top:2px}
+.v-declaracao-grade{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.v-declaracao-grade>*,.v-grade-cadastro>*{min-width:0}
+.v-previa-doc{background:var(--azul-50);border:1px solid var(--linha);border-radius:var(--raio);padding:22px;font-size:15px;line-height:1.75;color:var(--tinta)}
+.v-previa-doc .v-cab{text-align:center;border-bottom:2px solid var(--ouro-500);padding-bottom:12px;margin-bottom:16px}
+.v-previa-doc .v-cab b{display:block;letter-spacing:1.6px;color:var(--azul-950);font-size:14px}
+.v-previa-doc .v-cab span{font-size:12.5px;color:var(--tinta-2);letter-spacing:1px;text-transform:uppercase}
+.v-previa-doc .v-assinatura{margin-top:34px;text-align:center;color:var(--tinta-2);font-size:14px}
+.v-previa-doc .v-assinatura:before{content:"";display:block;width:220px;border-top:1.5px solid var(--tinta-3);margin:0 auto 8px}
+.v-barra-gerar{position:sticky;bottom:14px;margin-top:18px;background:var(--superficie);border:1px solid var(--linha-forte);border-radius:var(--raio);box-shadow:var(--sombra);padding:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.v-barra-gerar p{margin:0;color:var(--tinta-2);font-size:14px;flex:1;min-width:200px}
+.v-barra-gerar button{width:auto;margin-top:0;font-size:16px;padding:15px 26px}
+.v-ja-feitas{margin-top:18px}
+.v-feita{display:flex;align-items:center;gap:12px;border:1px solid var(--linha);background:var(--azul-50);border-radius:var(--raio);padding:14px 16px;margin-top:10px;flex-wrap:wrap}
+.v-feita b{color:var(--azul-950)}
+.v-feita span{color:var(--tinta-2);font-size:14px;flex:1;min-width:160px}
+.v-grade-cadastro{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+@media (max-width:760px){
+  .v-quem{min-width:0}
+  .v-selo{margin:4px 0 0}
+  .v-aba{font-size:14px;padding:11px 2px}
+  .v-aba .v-conta{display:none}
+  .v-declaracao-grade{grid-template-columns:1fr}
+  .v-grade-cadastro{grid-template-columns:1fr}
+  .v-foto{width:58px;height:58px;font-size:21px}
+  .v-quem h2{font-size:19px}
+  .v-acoes{width:100%}
+  .v-acoes button,.v-acoes .v-btn{flex:1;padding:13px 8px;font-size:14px}
+  .v-barra-gerar button{width:100%}
+  .v-cartao{padding:18px}
+}

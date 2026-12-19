@@ -266,29 +266,63 @@ function abrirPessoa(idPessoa, btnClicado) {
       // Resumo claro das visitas anteriores, logo ao abrir a pessoa:
       // data e hora de cada vinda ao gabinete, da mais recente para a mais antiga.
       var totalVisitas = r.visitas.length;
-      var html = '<h2>Visitas ao gabinete (' + totalVisitas + ')</h2>';
-      html += totalVisitas
-        ? '<div class="historico-resumo">' + r.visitas.map(function (v) {
-            var detalhes = [];
-            if (v.agendada) detalhes.push('Agendada: ' + v.agendada);
-            detalhes.push(v.declaracao && v.declaracao.numero
-              ? 'Declaração nº ' + v.declaracao.numero + '/' + v.declaracao.ano
-              : (v.declaracao && v.declaracao.preGerada ? 'Sem declaração emitida' : 'Sem declaração'));
-            detalhes.push(v.temSelfie ? 'Com selfie' : 'Sem selfie');
-            return '<div class="visita-linha"><b>' + escHtml(v.data) + '</b>' +
-              '<small>' + escHtml(detalhes.join(' · ')) + '</small></div>';
-          }).join('') + '</div>'
-        : '<p>Sem visitas registradas.</p>';
       var emitidas = r.visitas.filter(function (v) { return v.declaracao && v.declaracao.numero; });
-      html += '<h2>Declarações já feitas</h2>';
-      html += emitidas.length
-        ? '<div class="historico-resumo">' + emitidas.map(function (v) {
-            return '<div class="visita-linha"><b>Declaração nº ' + escHtml(v.declaracao.numero) + '/' +
-              escHtml(v.declaracao.ano) + '</b><small>' + escHtml(v.data) +
-              (v.declaracao.linkPdf ? ' · <a href="' + escHtml(v.declaracao.linkPdf) +
-                '" target="_blank" rel="noopener">Reimprimir PDF</a>' : '') + '</small></div>';
-          }).join('') + '</div>'
-        : '<p>Nenhuma declaração emitida para este visitante.</p>';
+      var nomeAssinatura = '';
+      try { nomeAssinatura = (JSON.parse(sessionStorage.getItem('checkinGabineteSessao') || '{}').nome) || ''; } catch (e) {}
+      if (!nomeAssinatura) nomeAssinatura = String((document.getElementById('olaAssessor') || {}).textContent || '').replace(/^Olá,\s*/, '');
+      var hojeStr = ('0' + new Date().getDate()).slice(-2) + '/' + ('0' + (new Date().getMonth() + 1)).slice(-2) + '/' + new Date().getFullYear();
+      var visitouHoje = r.visitas.length && String(r.visitas[0].data || '').indexOf(hojeStr) >= 0;
+      var instaHandle = String(p.instagram || '').trim().replace(/^@/, '');
+      var instaValido = instaHandle && instaHandle.toLowerCase() !== 'naotem';
+      var telDigitos = String(p.telefone || '').replace(/\D/g, '');
+      var whatsLink = telDigitos ? 'https://wa.me/' + (telDigitos.length <= 11 ? '55' + telDigitos : telDigitos) : '';
+
+      // 1 + 5: topo fixo do visitante com acoes; 2: abas.
+      var html = '<section class="v-topo"><div class="v-linha">' +
+        '<div class="v-foto" title="Visitante">' + escHtml(iniciaisVisitante(p.nome)) + '</div>' +
+        '<div class="v-quem"><h2>' + escHtml(p.nome) +
+        (visitouHoje ? '<span class="v-selo">visitou hoje</span>' : '') + '</h2>' +
+        '<div class="v-sub">' + escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) + '<br>' +
+        (instaValido ? '<a href="https://www.instagram.com/' + escHtml(instaHandle) + '" target="_blank" rel="noopener">@' + escHtml(instaHandle) + '</a>' : escHtml(p.instagram || 'Sem Instagram')) +
+        (p.telefone ? ' · ' + escHtml(p.telefone) : '') + '</div></div>' +
+        '<div class="v-acoes">' +
+        (whatsLink ? '<a class="v-btn claro" href="' + escHtml(whatsLink) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        (instaValido ? '<a class="v-btn claro" href="https://www.instagram.com/' + escHtml(instaHandle) + '" target="_blank" rel="noopener">Instagram</a>' : '') +
+        (r.visitas.length ? '<button type="button" onclick="abrirAbaVisitante(\'declaracao\')">Gerar declaração</button>' : '') +
+        '</div></div>' +
+        '<nav class="v-abas">' +
+        '<button type="button" class="v-aba ativa" data-aba="visitas" onclick="abrirAbaVisitante(\'visitas\')">Visitas<span class="v-conta">' + totalVisitas + '</span></button>' +
+        '<button type="button" class="v-aba" data-aba="declaracao" onclick="abrirAbaVisitante(\'declaracao\')">Declaração<span class="v-conta">' + emitidas.length + (emitidas.length === 1 ? ' feita' : ' feitas') + '</span></button>' +
+        '<button type="button" class="v-aba" data-aba="cadastro" onclick="abrirAbaVisitante(\'cadastro\')">Cadastro</button>' +
+        '</nav></section>';
+
+      // 4: historico limpo em linha do tempo, sem declaracao repetida.
+      html += '<section class="v-painel-aba ativa" id="aba-visitas"><div class="v-cartao">' +
+        '<h3>Histórico de visitas</h3><p class="v-ajuda">Só as visitas, em ordem. Declaração fica na aba Declaração, sem repetir aqui. Pauta e observações de cada visita podem ser ajustadas aqui.</p>';
+      html += totalVisitas
+        ? '<ul class="v-linha-tempo">' + r.visitas.map(function (v) {
+            var selfie = v.temSelfie
+              ? '<small><b>Selfie registrada' + (v.selfieRegistradaEm ? ' em ' + escHtml(v.selfieRegistradaEm) : '') + '.</b></small>' +
+                '<button class="secundario" onclick="verSelfie(' + (Number(v.idVisita) || 0) + ', this)">Ver selfie</button>' +
+                '<div id="selfie' + (Number(v.idVisita) || 0) + '"></div>'
+              : '<small>Sem selfie nesta visita.</small>';
+            return '<li><span class="v-ponto"></span><div class="v-quando">' + escHtml(v.data) + '</div>' +
+              '<div class="v-detalhe">' + (v.agendada ? 'Agendada: ' + escHtml(v.agendada) + '.' : 'Visita espontânea.') +
+              (v.pauta ? ' Pauta: ' + escHtml(v.pauta) + '.' : '') + '</div>' + selfie +
+              '<label>Pauta</label><select onchange="document.getElementById(\'pauta' + v.idVisita + '\').value=this.value">' +
+              '<option value="">Pauta pronta (opcional)</option>' +
+              '<option>Demandas do município</option><option>Emenda parlamentar</option>' +
+              '<option>Agenda com o deputado</option><option>Entrega de ofício</option></select>' +
+              '<input id="pauta' + v.idVisita + '" value="' + escHtml(v.pauta) + '">' +
+              '<label>Observações</label><textarea id="obs' + v.idVisita + '">' +
+              escHtml(v.observacoes) + '</textarea>' +
+              '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ', this)">Salvar pauta</button></li>';
+          }).join('') + '</ul>'
+        : '<p>Sem visitas registradas.</p>';
+      html += '</div></section>';
+
+      // 3: declaracao em duas colunas, campos a esquerda, previa a direita.
+      html += '<section class="v-painel-aba" id="aba-declaracao">';
       if (r.visitas.length) {
         var visitaAtual = r.visitas[0];
         var hojeDecl = new Date();
@@ -296,14 +330,12 @@ function abrirPessoa(idPessoa, btnClicado) {
         var dataDecl = 'Brasília/DF, ' + hojeDecl.getDate() + ' de ' +
           mesesDecl[hojeDecl.getMonth()].charAt(0).toUpperCase() + mesesDecl[hojeDecl.getMonth()].slice(1) +
           ' de ' + hojeDecl.getFullYear() + '.';
-        var nomeAssinatura = '';
-        try { nomeAssinatura = (JSON.parse(sessionStorage.getItem('checkinGabineteSessao') || '{}').nome) || ''; } catch (e) {}
-        if (!nomeAssinatura) nomeAssinatura = String((document.getElementById('olaAssessor') || {}).textContent || '').replace(/^Olá,\s*/, '');
         var municipioDecl = separarMunicipioUfDeclaracao(p.municipio);
         var cargoDecl = opcoesCargoDeclaracao(p.cargo);
         var destDecl = tipoDestinatariaDeclaracao(visitaAtual.destinataria);
-        html += '<h2>Nova declaração</h2><div class="item declaracao-unica">' +
-          '<small>Estes são todos os campos que vão para a declaração, já preenchidos com as informações do visitante. Confira se está tudo certo, altere o que precisar e gere logo abaixo.</small>' +
+        html += '<div class="v-declaracao-grade"><div class="v-cartao declaracao-unica">' +
+          '<h3>Nova declaração</h3>' +
+          '<small>Estes são todos os campos que vão para a declaração, já preenchidos com as informações do visitante. Confira se está tudo certo, altere o que precisar e gere logo abaixo. A prévia ao lado mostra o texto enquanto você edita.</small>' +
           '<label for="declVisita">Visita (data e hora do check-in)</label><select id="declVisita" onchange="trocarVisitaDeclaracao()">' +
           r.visitas.map(function (v, i) {
             return '<option value="' + (Number(v.idVisita) || 0) + '"' + (i === 0 ? ' selected' : '') + '>' +
@@ -314,7 +346,7 @@ function abrirPessoa(idPessoa, btnClicado) {
           '<label for="declData">Data da declaração</label>' +
           '<input id="declData" value="' + escHtml(dataDecl) + '" readonly>' +
           '<label for="declArtigo">Artigo do visitante (o/a)</label>' +
-          '<select id="declArtigo"><option value="o"' + (visitaAtual.artigo === 'a' ? '' : ' selected') + '>o</option>' +
+          '<select id="declArtigo" onchange="atualizarPreviaDeclaracao()"><option value="o"' + (visitaAtual.artigo === 'a' ? '' : ' selected') + '>o</option>' +
           '<option value="a"' + (visitaAtual.artigo === 'a' ? ' selected' : '') + '>a</option></select>' +
           '<label for="declCargo">Cargo ou função do visitante</label>' +
           '<select id="declCargo" onchange="atualizarCargoDeclaracao()">' + cargoDecl.opcoes + '</select>' +
@@ -322,9 +354,9 @@ function abrirPessoa(idPessoa, btnClicado) {
           '<label for="declCargoOutro">Outro cargo ou função</label>' +
           '<input id="declCargoOutro" value="' + escHtml(cargoDecl.outro ? p.cargo : '') + '" oninput="atualizarCargoDeclaracao()"></div>' +
           '<label for="declNome">Nome do visitante</label>' +
-          '<input id="declNome" value="' + escHtml(p.nome) + '">' +
+          '<input id="declNome" value="' + escHtml(p.nome) + '" oninput="atualizarPreviaDeclaracao()">' +
           '<label for="declMunicipioNome">Município do visitante</label>' +
-          '<input id="declMunicipioNome" value="' + escHtml(municipioDecl.nome) + '" onchange="atualizarMunicipioDeclaracao()">' +
+          '<input id="declMunicipioNome" value="' + escHtml(municipioDecl.nome) + '" oninput="atualizarPreviaDeclaracao()" onchange="atualizarMunicipioDeclaracao()">' +
           '<label for="declUf">UF do visitante</label>' +
           '<select id="declUf" onchange="atualizarMunicipioDeclaracao()">' + opcoesUfDeclaracao(municipioDecl.uf) + '</select>' +
           '<label for="destNovaTipo">Destinatária (comprovação junto à)</label>' +
@@ -345,40 +377,57 @@ function abrirPessoa(idPessoa, btnClicado) {
           '<option value="personalizado">Personalizado (editar abaixo)</option></select>' +
           '<label for="declTexto">Texto complementar da declaração</label>' +
           '<textarea id="declTexto" rows="4" oninput="marcarTextoPersonalizadoDeclaracao()">' + escHtml(textoPadraoDeclaracao(p.municipio)) + '</textarea>' +
-          '<label for="declAssinatura">Assinatura (assessor que gera)</label>' +
-          '<input id="declAssinatura" value="' + escHtml(nomeAssinatura || 'Assessor logado') + '" readonly>' +
+          '<label for="declAssinatura">Assinatura (assessor logado)</label>' +
+          '<input id="declAssinatura" value="' + escHtml(nomeAssinatura || 'Assessor logado') + '" readonly aria-readonly="true">' +
+          '<small>Assinatura travada pelo login: quem gera a declaração é quem assina. Não é possível trocar para outro assessor.</small>' +
           '<small>Número da declaração é gerado automaticamente na emissão. Nome, cargo e município alterados aqui também atualizam o cadastro do visitante.</small>' +
+          '</div>' +
+          '<div class="v-cartao"><h3>Prévia da declaração</h3>' +
+          '<p class="v-ajuda">Atualiza enquanto você edita os campos.</p>' +
+          '<div class="v-previa-doc"><div class="v-cab"><b>GABINETE DO DEPUTADO UBIRATAN SANDERSON</b><span>Declaração de comparecimento</span></div>' +
+          '<p>Declaro, para os devidos fins, que <span id="prevArtigo"></span> <b id="prevCargo"></b> ' +
+          '<b id="prevNome"></b>, de <span id="prevMunicipio"></span>, compareceu a este gabinete ' +
+          'na visita de <span id="prevVisita"></span>.</p>' +
+          '<p id="prevTexto"></p>' +
+          '<p>Documento destinado à <b id="prevDestinataria"></b>.</p>' +
+          '<p id="prevData"></p>' +
+          '<div class="v-assinatura"><span id="prevAssinatura"></span><br><small>Assinatura do assessor logado, travada pelo login</small></div>' +
+          '</div></div></div>' +
+          '<div class="v-barra-gerar"><p>Número da declaração é automático ao gerar. O PDF abre na tela assim que ficar pronto.</p>' +
           '<button id="btnDeclNova" onclick="declaracaoNova(' + (Number(p.id) || 0) + ')">Gerar declaração</button></div>';
+      } else {
+        html += '<div class="v-cartao"><h3>Nova declaração</h3><p class="v-ajuda">Sem visitas registradas, não há declaração para gerar.</p></div>';
       }
-      html += '<h2>Cadastro</h2><div class="item">' +
-        '<label>Nome completo</label><input id="cadNome" value="' + escHtml(p.nome) + '">' +
-        '<label>Cargo ou função</label><input id="cadCargo" value="' + escHtml(p.cargo) + '">' +
-        '<label>Órgão ou instituição</label><input id="cadOrgao" value="' + escHtml(p.orgao) + '">' +
-        '<label>Partido político</label><input id="cadPartido" value="' + escHtml(p.partido) + '">' +
-        '<label>Município/UF</label><input id="cadMunicipio" value="' + escHtml(p.municipio) + '">' +
-        '<label>Instagram</label><input id="cadInstagram" value="' + escHtml(p.instagram) + '">' +
-        '<label>Telefone</label><input id="cadTelefone" value="' + escHtml(p.telefone) + '">' +
-        '<button class="secundario" onclick="salvarPessoa(' + p.id + ', this)">Salvar cadastro</button></div>' +
-        '<h2>Detalhes por visita (pauta)</h2>';
-      html += r.visitas.length ? r.visitas.map(function (v) {
-          var selfie = v.temSelfie
-            ? '<small><b>Selfie registrada' + (v.selfieRegistradaEm ? ' em ' + escHtml(v.selfieRegistradaEm) : '') + '.</b></small>' +
-              '<button class="secundario" onclick="verSelfie(' + (Number(v.idVisita) || 0) + ', this)">Ver selfie</button>' +
-              '<div id="selfie' + (Number(v.idVisita) || 0) + '"></div>'
-            : '<small>Sem selfie nesta visita.</small>';
-          return '<div class="item"><b>' + escHtml(v.data) + '</b>' + selfie +
-            '<label>Pauta</label><select onchange="document.getElementById(\'pauta' + v.idVisita + '\').value=this.value">' +
-            '<option value="">Pauta pronta (opcional)</option>' +
-            '<option>Demandas do município</option><option>Emenda parlamentar</option>' +
-            '<option>Agenda com o deputado</option><option>Entrega de ofício</option></select>' +
-            '<input id="pauta' + v.idVisita + '" value="' + escHtml(v.pauta) + '">' +
-            '<label>Observações</label><textarea id="obs' + v.idVisita + '">' +
-            escHtml(v.observacoes) + '</textarea>' +
-            '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ', this)">Salvar pauta</button>' + '</div>';
-        }).join('') : '<p>Sem visitas registradas.</p>';
+      html += '<div class="v-cartao v-ja-feitas"><h3>Declarações já feitas</h3>' +
+        '<p class="v-ajuda">Separadas da nova, só para consultar e reimprimir.</p>';
+      html += emitidas.length
+        ? emitidas.map(function (v) {
+            return '<div class="v-feita"><b>Declaração nº ' + escHtml(v.declaracao.numero) + '/' +
+              escHtml(v.declaracao.ano) + '</b><span>visita de ' + escHtml(v.data) + '</span>' +
+              (v.declaracao.linkPdf ? '<a class="v-btn claro" href="' + escHtml(v.declaracao.linkPdf) +
+                '" target="_blank" rel="noopener">Reimprimir PDF</a>' : '') + '</div>';
+          }).join('')
+        : '<p>Nenhuma declaração emitida para este visitante.</p>';
+      html += '</div></section>';
+
+      // Cadastro em grade limpa.
+      html += '<section class="v-painel-aba" id="aba-cadastro"><div class="v-cartao">' +
+        '<h3>Cadastro do visitante</h3><p class="v-ajuda">Dados que alimentam o check-in e a declaração. Alterações só valem depois de salvar.</p>' +
+        '<div class="v-grade-cadastro">' +
+        '<div><label>Nome completo</label><input id="cadNome" value="' + escHtml(p.nome) + '"></div>' +
+        '<div><label>Cargo ou função</label><input id="cadCargo" value="' + escHtml(p.cargo) + '"></div>' +
+        '<div><label>Órgão ou instituição</label><input id="cadOrgao" value="' + escHtml(p.orgao) + '"></div>' +
+        '<div><label>Partido político</label><input id="cadPartido" value="' + escHtml(p.partido) + '"></div>' +
+        '<div><label>Município/UF</label><input id="cadMunicipio" value="' + escHtml(p.municipio) + '"></div>' +
+        '<div><label>Instagram</label><input id="cadInstagram" value="' + escHtml(p.instagram) + '"></div>' +
+        '<div><label>Telefone</label><input id="cadTelefone" value="' + escHtml(p.telefone) + '"></div>' +
+        '</div><button class="secundario" onclick="salvarPessoa(' + p.id + ', this)">Salvar cadastro</button>' +
+        '</div></section>';
       document.getElementById('detalhe').innerHTML = html;
+      document.body.classList.add('visitante-aberto');
       var campoTextoDecl = document.getElementById('declTexto');
       if (campoTextoDecl) TEXTO_DECL_ANTERIOR = campoTextoDecl.value;
+      atualizarPreviaDeclaracao();
       document.getElementById('detalhe').scrollIntoView({ behavior: 'smooth' });
     })
     .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
@@ -571,6 +620,7 @@ function atualizarDestinatariaDeclaracao(manterOutro) {
   if (!seletor || !previa) return;
   if (caixa) caixa.style.display = seletor.value === 'outro' ? '' : 'none';
   previa.value = destinatariaPorTipoDeclaracao(seletor.value);
+  atualizarPreviaDeclaracao();
   if (manterOutro && seletor.value !== 'outro') return;
 }
 function definirDestinatariaDeclaracao(destinataria) {
@@ -585,6 +635,7 @@ function definirDestinatariaDeclaracao(destinataria) {
   // consórcio ou nome institucional fora das opções fechadas. Só completa
   // com município/UF quando ela veio genérica, sem o município.
   previa.value = destinatariaInicialDeclaracao(destinataria, municipioDeclaracao());
+  atualizarPreviaDeclaracao();
 }
 function artigoPorCargoDeclaracao(cargo) {
   var norm = normalizarDecl(cargo);
@@ -618,6 +669,7 @@ function atualizarCargoDeclaracao(somenteOutro) {
       atualizarDestinatariaDeclaracao();
     }
   }
+  atualizarPreviaDeclaracao();
 }
 
 function tituloBonitoDecl(texto) {
@@ -661,12 +713,14 @@ function aplicarModeloTextoDeclaracao() {
   if (!campo || !seletor || seletor.value === 'personalizado') return;
   campo.value = textoModeloDeclaracao(seletor.value, municipioDeclaracao());
   TEXTO_DECL_ANTERIOR = campo.value;
+  atualizarPreviaDeclaracao();
 }
 function marcarTextoPersonalizadoDeclaracao() {
   var campo = document.getElementById('declTexto');
   var seletor = document.getElementById('declTextoModelo');
   if (!campo || !seletor) return;
   if (campo.value !== TEXTO_DECL_ANTERIOR) seletor.value = 'personalizado';
+  atualizarPreviaDeclaracao();
 }
 function atualizarTextoDeclaracao() {
   var seletor = document.getElementById('declTextoModelo');
@@ -679,6 +733,7 @@ function atualizarMunicipioDeclaracao() {
     atualizarDestinatariaDeclaracao();
   }
   atualizarTextoDeclaracao();
+  atualizarPreviaDeclaracao();
 }
 
 function trocarVisitaDeclaracao() {
@@ -688,6 +743,48 @@ function trocarVisitaDeclaracao() {
   definirDestinatariaDeclaracao(v.destinataria || '');
   var art = document.getElementById('declArtigo');
   if (art) art.value = v.artigo === 'a' ? 'a' : 'o';
+  atualizarPreviaDeclaracao();
+}
+
+function iniciaisVisitante(nome) {
+  var partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return '?';
+  var primeira = partes[0].charAt(0);
+  var ultima = partes.length > 1 ? partes[partes.length - 1].charAt(0) : '';
+  return (primeira + ultima).toUpperCase();
+}
+
+function abrirAbaVisitante(nome) {
+  var abas = document.querySelectorAll('.v-aba');
+  for (var i = 0; i < abas.length; i++) {
+    abas[i].classList.toggle('ativa', abas[i].getAttribute('data-aba') === nome);
+  }
+  var paineis = document.querySelectorAll('.v-painel-aba');
+  for (var j = 0; j < paineis.length; j++) {
+    paineis[j].classList.toggle('ativa', paineis[j].id === 'aba-' + nome);
+  }
+  var topo = document.querySelector('.v-topo');
+  if (topo) topo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Previa ao vivo do texto da declaracao, espelhando os campos conferidos.
+// A assinatura e sempre a do assessor logado, somente leitura.
+function atualizarPreviaDeclaracao() {
+  function por(id) { var el = document.getElementById(id); return el ? el.value : ''; }
+  function poe(id, texto) { var el = document.getElementById(id); if (el) el.textContent = texto; }
+  if (!document.getElementById('prevNome')) return;
+  var visitaSel = document.getElementById('declVisita');
+  var opcaoVisita = visitaSel && visitaSel.selectedIndex >= 0 ? visitaSel.options[visitaSel.selectedIndex] : null;
+  var visitaTexto = opcaoVisita ? opcaoVisita.text.replace(/ · declaração nº .*$/, '') : '';
+  poe('prevArtigo', por('declArtigo') || 'o');
+  poe('prevCargo', cargoDeclaracao() || '________');
+  poe('prevNome', por('declNome') || '________');
+  poe('prevMunicipio', municipioDeclaracao() || '________');
+  poe('prevVisita', visitaTexto || '________');
+  poe('prevTexto', por('declTexto'));
+  poe('prevDestinataria', por('destNova') || '________');
+  poe('prevData', por('declData'));
+  poe('prevAssinatura', por('declAssinatura') || 'Assessor logado');
 }
 
 function declaracaoNova(idPessoa) {
@@ -807,7 +904,7 @@ function cadastrarAssessor() {
 }
 
 
-function sairPainel() { var t = TOKEN; TOKEN = ''; NOME_PAINEL = ''; try { sessionStorage.removeItem('painelToken'); sessionStorage.removeItem('painelNome'); } catch (e) {} if (t) { google.script.run.withFailureHandler(function () {}).painelLogout(t); } document.getElementById('pinPainel').value = ''; document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('loginPainel').style.display = 'block'; }
+function sairPainel() { var t = TOKEN; TOKEN = ''; NOME_PAINEL = ''; try { sessionStorage.removeItem('painelToken'); sessionStorage.removeItem('painelNome'); } catch (e) {} if (t) { google.script.run.withFailureHandler(function () {}).painelLogout(t); } document.getElementById('pinPainel').value = ''; document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('loginPainel').style.display = 'block'; document.body.classList.remove('visitante-aberto'); document.getElementById('detalhe').innerHTML = ''; }
 </script>
 </body>
 </html>
