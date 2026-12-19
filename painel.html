@@ -68,14 +68,17 @@
   </div>
   <div class="msg" id="msgPainel"></div>
   <div id="painelConteudo" style="display:none">
+    <div id="avisosChegada" class="avisos-chegada" aria-live="polite"></div>
     <div class="nav-painel">
       <div class="nav-linha">
         <div class="nav-quem"><b id="olaAssessor"></b><span id="navAssinatura"></span></div>
+        <button type="button" class="claro nav-sair" id="btnSomAviso" onclick="alternarSomAviso()" aria-pressed="true">Som ligado</button>
         <button type="button" class="claro nav-sair" onclick="sairPainel()">Sair</button>
       </div>
       <nav class="nav-abas" aria-label="Telas do painel">
         <button type="button" class="nav-aba-painel ativa" data-tela="hoje" onclick="mostrarTelaPainel('hoje')">Hoje<span class="conta" id="contaHoje"></span></button>
         <button type="button" class="nav-aba-painel" data-tela="buscar" onclick="mostrarTelaPainel('buscar')">Buscar pessoa</button>
+        <button type="button" class="nav-aba-painel" data-tela="declaracoes" onclick="mostrarTelaPainel('declaracoes')">Declarações<span class="conta" id="contaDeclaracoes"></span></button>
         <button type="button" class="nav-aba-painel" data-tela="relatorio" onclick="mostrarTelaPainel('relatorio')">Relatório do mês</button>
         <button type="button" class="nav-aba-painel" id="btnAdministracao" data-tela="administracao" style="display:none" onclick="mostrarTelaPainel('administracao')">Administração</button>
       </nav>
@@ -110,11 +113,27 @@
         <h2 class="titulo-tela">Buscar pessoa</h2>
         <p class="sub-tela">Encontre qualquer visitante já cadastrado para ver o histórico e gerar declaração.</p>
         <div class="busca-grande">
-          <input id="termo" placeholder="Nome, CPF, município/UF, partido ou órgão" oninput="buscarDigitando()">
+          <input id="termo" placeholder="Nome, cidade, partido, Instagram, telefone ou CPF" oninput="buscarDigitando()" autocomplete="off">
           <button type="button" class="secundario" id="btnBuscarPessoas" onclick="buscarPessoas(this)">Buscar</button>
         </div>
-        <p class="ajuda">Digite pelo menos 3 letras do nome ou 3 números do CPF. A busca acontece enquanto você digita. O CPF é usado só para localizar o cadastro e aparece mascarado.</p>
+        <p class="ajuda">Digite pelo menos 3 caracteres. A busca acontece enquanto você digita, sem precisar apertar botão. O CPF aparece mascarado.</p>
+        <div class="chips busca-filtros" role="group" aria-label="Filtrar busca">
+          <button type="button" class="chip ativo" data-periodo="todos" onclick="filtrarBuscaPeriodo('todos', this)">Todos</button>
+          <button type="button" class="chip" data-periodo="hoje" onclick="filtrarBuscaPeriodo('hoje', this)">Visitou hoje</button>
+          <button type="button" class="chip" data-periodo="7dias" onclick="filtrarBuscaPeriodo('7dias', this)">Últimos 7 dias</button>
+          <button type="button" class="chip" data-periodo="mes" onclick="filtrarBuscaPeriodo('mes', this)">Este mês</button>
+          <button type="button" class="chip" data-pendente="1" onclick="alternarBuscaPendente(this)">Declaração pendente</button>
+        </div>
+        <p class="ajuda" id="buscaContagem"></p>
         <div id="resultados"></div>
+      </div>
+    </section>
+
+    <section class="tela-painel" id="tela-declaracoes">
+      <div class="v-cartao secao-painel">
+        <h2 class="titulo-tela">Fila de declarações</h2>
+        <p class="sub-tela">Pedidos de hoje aguardando emissão. Confira os campos ou gere direto com os dados já preenchidos. A assinatura é a de quem está logado.</p>
+        <div id="filaDeclaracoes"><p class="ajuda">Carregando a fila...</p></div>
       </div>
     </section>
 
@@ -243,6 +262,7 @@ function mostrarTelaPainel(nome) {
   document.body.classList.toggle('visitante-aberto', nome === 'visitante');
   if (nome === 'relatorio' && !document.getElementById('relatorio').dataset.carregado) carregarRelatorio();
   if (nome === 'administracao' && ADMIN_PAINEL) carregarEquipe();
+  if (nome === 'declaracoes') renderFilaDeclaracoes();
   window.scrollTo(0, 0);
 }
 function instagramPainel(valorInsta) {
@@ -266,7 +286,7 @@ function entrarPainel() {
   if (!concluir) return;
   mostrar('msgPainel', 'Verificando seu acesso...', 'ok');
   var timer = setTimeout(function() { if (encerrado) return; encerrado = true; concluir(); mostrar('msgPainel', 'O sistema demorou para responder. Tente de novo.', 'erro'); }, 20000);
-  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : 'Olá'; document.getElementById('navAssinatura').textContent = (r.papel ? r.papel + ' · ' : '') + 'assinando como ' + (r.nome || 'assessor logado'); ADMIN_PAINEL = !!r.admin; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; document.body.classList.add('painel-aberto'); mostrarTelaPainel('hoje'); mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
+  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : 'Olá'; document.getElementById('navAssinatura').textContent = (r.papel ? r.papel + ' · ' : '') + 'assinando como ' + (r.nome || 'assessor logado'); ADMIN_PAINEL = !!r.admin; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; document.body.classList.add('painel-aberto'); mostrarTelaPainel('hoje'); mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); iniciarAvisosTempoReal(); atualizarBotaoSom(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
 }
 var VISITAS_HOJE = [];
 var VISITAS_DETALHE = [];
@@ -295,55 +315,184 @@ function filtrarHoje(filtro, btn) {
   else if (filtro === 'instagram') renderVisitasHoje(VISITAS_HOJE.filter(function(v){ return !!instagramPainel(v.instagram); }));
   else renderVisitasHoje(VISITAS_HOJE);
 }
+var VISITAS_VISTAS = null;
+var TIMER_TEMPO_REAL = null;
+var DECLARACOES_GERADAS = {};
+try { DECLARACOES_GERADAS = JSON.parse(localStorage.getItem('checkinDeclaracoesGeradas') || '{}'); } catch (e) { DECLARACOES_GERADAS = {}; }
+function chaveVisita(v) { return String(v.idVisita || v.id || (v.idPessoa + '-' + (v.hora || v.data || ''))); }
+function somLigado() { try { return localStorage.getItem('checkinSomAviso') !== '0'; } catch (e) { return true; } }
+function atualizarBotaoSom() { var b = document.getElementById('btnSomAviso'); if (!b) return; b.textContent = somLigado() ? 'Som ligado' : 'Som desligado'; b.setAttribute('aria-pressed', somLigado() ? 'true' : 'false'); }
+function alternarSomAviso() { try { localStorage.setItem('checkinSomAviso', somLigado() ? '0' : '1'); } catch (e) {} atualizarBotaoSom(); if (somLigado()) tocarSomAviso(); }
+function tocarSomAviso() {
+  if (!somLigado()) return;
+  try {
+    var Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+    var ctx = tocarSomAviso.ctx || (tocarSomAviso.ctx = new Ctx());
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+function avisarChegada(v) {
+  var caixa = document.getElementById('avisosChegada'); if (!caixa) return;
+  var detalhe = [v.cargo, v.municipio].filter(Boolean).join(' · ');
+  var el = document.createElement('div'); el.className = 'aviso-chegada';
+  el.innerHTML = '<b>Chegou agora: ' + escHtml(v.nome) + '</b>' +
+    (detalhe ? '<span>' + escHtml(detalhe) + '</span>' : '') +
+    '<span>' + (v.declaracao === 'Sim' ? 'Pediu declaração.' : 'Não pediu declaração.') + '</span>' +
+    '<button type="button" onclick="abrirPessoa(' + (Number(v.idPessoa) || 0) + ', this)">Abrir visitante</button>' +
+    '<button type="button" class="claro" onclick="this.parentNode.remove()">Fechar aviso</button>';
+  caixa.appendChild(el); tocarSomAviso();
+  setTimeout(function () { if (el.parentNode) el.remove(); }, 30000);
+}
+function pendentesDeclaracao() {
+  return VISITAS_HOJE.filter(function (v) { return v.declaracao === 'Sim' && !DECLARACOES_GERADAS[chaveVisita(v)]; });
+}
+function aplicarResumoPainel(r, avisarNovos) {
+  document.getElementById('totalPessoas').textContent = r.totalPessoas;
+  document.getElementById('totalVisitas').textContent = r.totalVisitas;
+  document.getElementById('totalHoje').textContent = r.visitasHoje.length;
+  document.getElementById('contaHoje').textContent = r.visitasHoje.length;
+  var anteriores = VISITAS_VISTAS;
+  VISITAS_HOJE = r.visitasHoje || [];
+  VISITAS_VISTAS = {};
+  VISITAS_HOJE.forEach(function (v) { VISITAS_VISTAS[chaveVisita(v)] = true; });
+  if (avisarNovos && anteriores) {
+    VISITAS_HOJE.filter(function (v) { return !anteriores[chaveVisita(v)]; }).forEach(avisarChegada);
+  }
+  var pendentes = pendentesDeclaracao().length;
+  document.getElementById('contaDeclaracoes').textContent = pendentes || '';
+  document.getElementById('avisoDeclaracao').innerHTML = pendentes
+    ? '<div class="alerta"><b>' + pendentes + (pendentes === 1 ? ' declaração pendente hoje.' : ' declarações pendentes hoje.</b>') +
+      '<span>Abra a fila para conferir e gerar.</span>' +
+      '<button type="button" onclick="mostrarTelaPainel(\'declaracoes\')">Abrir fila</button></div>'
+    : '';
+  var chipAtivo = document.querySelector('.chip[data-filtro].ativo');
+  filtrarHoje(chipAtivo ? chipAtivo.getAttribute('data-filtro') : 'todas');
+  renderFilaDeclaracoes();
+}
 function carregarPainel() {
   google.script.run
-    .withSuccessHandler(function (r) {
-      document.getElementById('totalPessoas').textContent = r.totalPessoas;
-      document.getElementById('totalVisitas').textContent = r.totalVisitas;
-      document.getElementById('totalHoje').textContent = r.visitasHoje.length; document.getElementById('contaHoje').textContent = r.visitasHoje.length;
-      VISITAS_HOJE = r.visitasHoje;
-      var pediram = VISITAS_HOJE.filter(function(v){ return v.declaracao === 'Sim'; }).length;
-      document.getElementById('avisoDeclaracao').innerHTML = pediram
-        ? '<div class="alerta"><b>' + pediram + (pediram === 1 ? ' pessoa pediu' : ' pessoas pediram') + ' declaração hoje.</b>' +
-          '<span>Confira na lista abaixo e gere pela página de cada visitante.</span>' +
-          '<button type="button" onclick="filtrarHoje(\'declaracao\')">Ver quem pediu</button></div>'
-        : '';
-      renderVisitasHoje(VISITAS_HOJE);
-    })
+    .withSuccessHandler(function (r) { aplicarResumoPainel(r, false); })
     .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
     .painelResumo(TOKEN);
 }
+function iniciarAvisosTempoReal() {
+  pararAvisosTempoReal();
+  TIMER_TEMPO_REAL = setInterval(function () {
+    if (!TOKEN || document.hidden) return;
+    google.script.run
+      .withSuccessHandler(function (r) { aplicarResumoPainel(r, true); })
+      .withFailureHandler(function () {})
+      .painelResumo(TOKEN);
+  }, 25000);
+}
+function pararAvisosTempoReal() { if (TIMER_TEMPO_REAL) { clearInterval(TIMER_TEMPO_REAL); TIMER_TEMPO_REAL = null; } }
+function linkWhatsAppVisitante(v) {
+  var tel = String(v.telefone || '').replace(/\D/g, '');
+  if (!tel) return '';
+  if (tel.length <= 11) tel = '55' + tel;
+  var gerada = DECLARACOES_GERADAS[chaveVisita(v)];
+  var primeiro = String(v.nome || '').trim().split(/\s+/)[0];
+  var texto = gerada && gerada.linkPdf
+    ? 'Olá, ' + primeiro + '! Aqui é do gabinete do deputado Sanderson. Sua declaração de comparecimento está pronta: ' + gerada.linkPdf
+    : 'Olá, ' + primeiro + '! Aqui é do gabinete do deputado Sanderson, sobre sua declaração de comparecimento.';
+  return 'https://wa.me/' + tel + '?text=' + encodeURIComponent(texto);
+}
+var ABRIR_PESSOA_CALLBACK = null;
+function conferirNaFila(idPessoa) {
+  ABRIR_PESSOA_CALLBACK = function () { abrirAbaVisitante('declaracao'); };
+  abrirPessoa(idPessoa, null);
+}
+function gerarNaFila(idPessoa) {
+  ABRIR_PESSOA_CALLBACK = function () { abrirAbaVisitante('declaracao'); declaracaoNova(idPessoa); };
+  abrirPessoa(idPessoa, null);
+}
+function renderFilaDeclaracoes() {
+  var caixa = document.getElementById('filaDeclaracoes'); if (!caixa) return;
+  var pendentes = pendentesDeclaracao();
+  var geradasHoje = VISITAS_HOJE.filter(function (v) { return v.declaracao === 'Sim' && DECLARACOES_GERADAS[chaveVisita(v)]; });
+  function linha(v, gerada) {
+    var whats = linkWhatsAppVisitante(v);
+    return '<li class="linha-pessoa"><div class="avatar">' + escHtml(iniciaisVisitante(v.nome)) + '</div>' +
+      '<div class="quem"><b>' + escHtml(v.nome) + '</b>' +
+      (gerada ? '<span class="selo verde">Gerada nº ' + escHtml(gerada.numero) + '/' + escHtml(gerada.ano) + '</span>' : '<span class="selo ouro">Aguardando emissão</span>') +
+      '<small>' + escHtml([v.cargo, v.orgao, v.municipio, v.hora].filter(Boolean).join(' · ')) + '</small></div>' +
+      (gerada
+        ? '<a class="v-btn claro" href="' + escHtml(gerada.linkPdf) + '" target="_blank" rel="noopener">Abrir PDF</a>'
+        : '<button type="button" class="claro" onclick="conferirNaFila(' + (Number(v.idPessoa) || 0) + ')">Conferir campos</button>' +
+          '<button type="button" class="secundario" onclick="gerarNaFila(' + (Number(v.idPessoa) || 0) + ')">Gerar agora</button>') +
+      (whats ? '<a class="v-btn whatsapp" href="' + escHtml(whats) + '" target="_blank" rel="noopener">Enviar no WhatsApp</a>'
+             : '<span class="ajuda">Sem telefone para WhatsApp</span>') + '</li>';
+  }
+  caixa.innerHTML =
+    (pendentes.length ? '<ul class="lista">' + pendentes.map(function (v) { return linha(v, null); }).join('') + '</ul>'
+                      : '<p class="ajuda">Nenhuma declaração pendente hoje. Quando alguém pedir no check-in, aparece aqui e o painel avisa.</p>') +
+    (geradasHoje.length ? '<h3>Geradas nesta sessão</h3><ul class="lista">' + geradasHoje.map(function (v) { return linha(v, DECLARACOES_GERADAS[chaveVisita(v)]); }).join('') + '</ul>' : '');
+}
 
 var timerBusca = null;
+var BUSCA_RESULTADOS = [];
+var BUSCA_PERIODO = 'todos';
+var BUSCA_PENDENTE = false;
+function dataBusca(p) {
+  var bruto = p.ultimaVisita || p.dataUltimaVisita || p.ultimaData || p.data || '';
+  var m = String(bruto).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  var d = new Date(bruto); return isNaN(d) ? null : d;
+}
+function filtrarBuscaPeriodo(periodo, btn) {
+  BUSCA_PERIODO = periodo;
+  var chips = document.querySelectorAll('[data-periodo]');
+  for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('ativo', chips[i].getAttribute('data-periodo') === periodo);
+  renderResultadosBusca();
+}
+function alternarBuscaPendente(btn) { BUSCA_PENDENTE = !BUSCA_PENDENTE; btn.classList.toggle('ativo', BUSCA_PENDENTE); renderResultadosBusca(); }
+function resultadosBuscaFiltrados() {
+  var hoje = new Date(); hoje.setHours(0,0,0,0);
+  return BUSCA_RESULTADOS.filter(function (p) {
+    if (BUSCA_PENDENTE && !(p.declaracaoPendente || p.pendenteDeclaracao || p.declaracao === 'Pendente' ||
+        VISITAS_HOJE.some(function (v) { return Number(v.idPessoa) === Number(p.id) && v.declaracao === 'Sim' && !DECLARACOES_GERADAS[chaveVisita(v)]; }))) return false;
+    if (BUSCA_PERIODO === 'todos') return true;
+    if (BUSCA_PERIODO === 'hoje') return !!p.visitouHoje || VISITAS_HOJE.some(function (v) { return Number(v.idPessoa) === Number(p.id); });
+    var d = dataBusca(p); if (!d) return false;
+    if (BUSCA_PERIODO === '7dias') return (hoje - d) / 86400000 <= 7;
+    if (BUSCA_PERIODO === 'mes') return d.getMonth() === hoje.getMonth() && d.getFullYear() === hoje.getFullYear();
+    return true;
+  });
+}
+function renderResultadosBusca() {
+  var lista = resultadosBuscaFiltrados();
+  document.getElementById('buscaContagem').textContent = BUSCA_RESULTADOS.length
+    ? lista.length + (lista.length === 1 ? ' pessoa encontrada' : ' pessoas encontradas') +
+      (lista.length !== BUSCA_RESULTADOS.length ? ' de ' + BUSCA_RESULTADOS.length + ' no filtro escolhido' : '') : '';
+  document.getElementById('resultados').innerHTML = lista.length
+    ? '<ul class="lista">' + lista.map(function (p) {
+        var insta = instagramPainel(p.instagram); var cpf = mascaraCpfPainel(p);
+        var total = Number(p.totalVisitas || p.visitas || 0);
+        return '<li class="linha-pessoa"><div class="avatar">' + escHtml(iniciaisVisitante(p.nome)) + '</div>' +
+          '<div class="quem"><b>' + escHtml(p.nome) + '</b>' +
+          (p.visitouHoje ? '<span class="selo verde">Visitou hoje</span>' : '') +
+          '<small>' + escHtml([p.cargo, p.orgao, p.municipio, p.partido].filter(Boolean).join(' · ')) +
+          (cpf ? ' · CPF ' + escHtml(cpf) : '') + '</small>' +
+          '<small>' + (insta || 'sem Instagram') + (p.telefone ? ' · ' + escHtml(p.telefone) : '') +
+          (total ? ' · ' + total + (total === 1 ? ' visita' : ' visitas') : '') + '</small></div>' +
+          '<button type="button" class="secundario" onclick="abrirPessoa(' + (Number(p.id) || 0) + ', this)">Histórico e declaração</button></li>';
+      }).join('') + '</ul>'
+    : '<p class="ajuda">Ninguém encontrado nesse filtro. Tente outro termo ou limpe o período.</p>';
+}
 function buscarDigitando() {
   clearTimeout(timerBusca);
   if (valor('termo').length < 3) { document.getElementById('resultados').innerHTML = ''; return; }
-  timerBusca = setTimeout(buscarPessoas, 500);
+  timerBusca = setTimeout(buscarPessoas, 300);
 }
 function buscarPessoas(btnClicado) {
   var btn = btnClicado || document.getElementById('btnBuscarPessoas');
   var concluir = iniciarCarregamento(btn, 'Buscando...');
   if (!concluir) return;
   google.script.run
-    .withSuccessHandler(function (lista) {
-      concluir();
-      document.getElementById('resultados').innerHTML = lista.length
-        ? '<ul class="lista">' + lista.map(function (p) {
-            var insta = instagramPainel(p.instagram);
-            var cpf = mascaraCpfPainel(p);
-            var total = Number(p.totalVisitas || p.visitas || 0);
-            return '<li class="linha-pessoa"><div class="avatar">' + escHtml(iniciaisVisitante(p.nome)) + '</div>' +
-              '<div class="quem"><b>' + escHtml(p.nome) + '</b>' +
-              (p.visitouHoje ? '<span class="selo verde">Visitou hoje</span>' : '') +
-              '<small>' + escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) +
-              (cpf ? ' · CPF ' + escHtml(cpf) : '') + '</small>' +
-              '<small>' + (insta || 'sem Instagram') +
-              (p.telefone ? ' · ' + escHtml(p.telefone) : '') +
-              (total ? ' · ' + total + (total === 1 ? ' visita' : ' visitas') : '') + '</small></div>' +
-              '<button type="button" class="secundario" onclick="abrirPessoa(' + (Number(p.id) || 0) + ', this)">Histórico e declaração</button></li>';
-          }).join('') + '</ul>'
-        : '<p class="ajuda">Ninguém encontrado.</p>';
-    })
+    .withSuccessHandler(function (lista) { concluir(); BUSCA_RESULTADOS = lista || []; renderResultadosBusca(); })
     .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelBuscar(valor('termo'), TOKEN);
 }
@@ -528,8 +677,9 @@ function abrirPessoa(idPessoa, btnClicado) {
       if (campoTextoDecl) TEXTO_DECL_ANTERIOR = campoTextoDecl.value;
       atualizarPreviaDeclaracao();
       mostrarTelaPainel('visitante');
+      if (ABRIR_PESSOA_CALLBACK) { var cb = ABRIR_PESSOA_CALLBACK; ABRIR_PESSOA_CALLBACK = null; cb(); }
     })
-    .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) { ABRIR_PESSOA_CALLBACK = null; concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelDetalhe(idPessoa, TOKEN);
 }
 
@@ -945,6 +1095,15 @@ function declaracao(idVisita, btnId, destId) {
   google.script.run
     .withSuccessHandler(function (r) {
       concluir('Gerar declaração');
+      var visitaGerada = VISITAS_HOJE.filter(function (v) { return Number(v.idVisita || v.id) === Number(idVisita); })[0] ||
+        VISITAS_HOJE.filter(function (v) { return v.declaracao === 'Sim' && !DECLARACOES_GERADAS[chaveVisita(v)]; })[0];
+      if (visitaGerada && r.linkPdf) {
+        DECLARACOES_GERADAS[chaveVisita(visitaGerada)] = { numero: r.numero, ano: r.ano, linkPdf: r.linkPdf };
+        try { localStorage.setItem('checkinDeclaracoesGeradas', JSON.stringify(DECLARACOES_GERADAS)); } catch (e) {}
+        var pend = pendentesDeclaracao().length;
+        document.getElementById('contaDeclaracoes').textContent = pend || '';
+        renderFilaDeclaracoes();
+      }
       var abriu = false;
       if (janelaPdf && !janelaPdf.closed) {
         try { janelaPdf.location.href = r.linkPdf; janelaPdf.focus(); abriu = true; } catch (e) {}
@@ -1010,7 +1169,7 @@ function cadastrarAssessor() {
 }
 
 
-function sairPainel() { var t = TOKEN; TOKEN = ''; NOME_PAINEL = ''; try { sessionStorage.removeItem('painelToken'); sessionStorage.removeItem('painelNome'); } catch (e) {} if (t) { google.script.run.withFailureHandler(function () {}).painelLogout(t); } document.getElementById('pinPainel').value = ''; ADMIN_PAINEL = false; document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('loginPainel').style.display = 'block'; document.body.classList.remove('visitante-aberto'); document.body.classList.remove('painel-aberto'); document.getElementById('detalhe').innerHTML = ''; document.getElementById('resultados').innerHTML = ''; var rel = document.getElementById('relatorio'); rel.innerHTML = '<p class="ajuda">Carregando o relatório...</p>'; delete rel.dataset.carregado; mostrarTelaPainel('hoje'); }
+function sairPainel() { pararAvisosTempoReal(); VISITAS_VISTAS = null; document.getElementById('avisosChegada').innerHTML = ''; var t = TOKEN; TOKEN = ''; NOME_PAINEL = ''; try { sessionStorage.removeItem('painelToken'); sessionStorage.removeItem('painelNome'); } catch (e) {} if (t) { google.script.run.withFailureHandler(function () {}).painelLogout(t); } document.getElementById('pinPainel').value = ''; ADMIN_PAINEL = false; document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('loginPainel').style.display = 'block'; document.body.classList.remove('visitante-aberto'); document.body.classList.remove('painel-aberto'); document.getElementById('detalhe').innerHTML = ''; document.getElementById('resultados').innerHTML = ''; var rel = document.getElementById('relatorio'); rel.innerHTML = '<p class="ajuda">Carregando o relatório...</p>'; delete rel.dataset.carregado; mostrarTelaPainel('hoje'); }
 </script>
 </body>
 </html>
