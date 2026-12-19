@@ -299,6 +299,9 @@ function abrirPessoa(idPessoa, btnClicado) {
         var nomeAssinatura = '';
         try { nomeAssinatura = (JSON.parse(sessionStorage.getItem('checkinGabineteSessao') || '{}').nome) || ''; } catch (e) {}
         if (!nomeAssinatura) nomeAssinatura = String((document.getElementById('olaAssessor') || {}).textContent || '').replace(/^Olá,\s*/, '');
+        var municipioDecl = separarMunicipioUfDeclaracao(p.municipio);
+        var cargoDecl = opcoesCargoDeclaracao(p.cargo);
+        var destDecl = tipoDestinatariaDeclaracao(visitaAtual.destinataria);
         html += '<h2>Nova declaração</h2><div class="item declaracao-unica">' +
           '<small>Estes são todos os campos que vão para a declaração, já preenchidos com as informações do visitante. Confira se está tudo certo, altere o que precisar e gere logo abaixo.</small>' +
           '<label for="declVisita">Visita (data e hora do check-in)</label><select id="declVisita" onchange="trocarVisitaDeclaracao()">' +
@@ -310,21 +313,38 @@ function abrirPessoa(idPessoa, btnClicado) {
           }).join('') + '</select>' +
           '<label for="declData">Data da declaração</label>' +
           '<input id="declData" value="' + escHtml(dataDecl) + '" readonly>' +
-          '<label for="destNova">Destinatária (comprovação junto à)</label>' +
-          '<input id="destNova" value="' + escHtml(visitaAtual.destinataria) + '">' +
-          '<label for="declGabinete">Gabinete visitado</label>' +
-          '<input id="declGabinete" value="Câmara dos Deputados · Gabinete do Deputado Sanderson – PL/RS (Ubiratan Sanderson)" readonly>' +
           '<label for="declArtigo">Artigo do visitante (o/a)</label>' +
           '<select id="declArtigo"><option value="o"' + (visitaAtual.artigo === 'a' ? '' : ' selected') + '>o</option>' +
           '<option value="a"' + (visitaAtual.artigo === 'a' ? ' selected' : '') + '>a</option></select>' +
           '<label for="declCargo">Cargo ou função do visitante</label>' +
-          '<input id="declCargo" value="' + escHtml(p.cargo) + '">' +
+          '<select id="declCargo" onchange="atualizarCargoDeclaracao()">' + cargoDecl.opcoes + '</select>' +
+          '<div id="declCargoOutroCaixa"' + (cargoDecl.outro ? '' : ' style="display:none"') + '>' +
+          '<label for="declCargoOutro">Outro cargo ou função</label>' +
+          '<input id="declCargoOutro" value="' + escHtml(cargoDecl.outro ? p.cargo : '') + '" oninput="atualizarCargoDeclaracao()"></div>' +
           '<label for="declNome">Nome do visitante</label>' +
           '<input id="declNome" value="' + escHtml(p.nome) + '">' +
-          '<label for="declMunicipio">Município/UF do visitante</label>' +
-          '<input id="declMunicipio" value="' + escHtml(p.municipio) + '" onchange="atualizarTextoDeclaracao()">' +
+          '<label for="declMunicipioNome">Município do visitante</label>' +
+          '<input id="declMunicipioNome" value="' + escHtml(municipioDecl.nome) + '" onchange="atualizarMunicipioDeclaracao()">' +
+          '<label for="declUf">UF do visitante</label>' +
+          '<select id="declUf" onchange="atualizarMunicipioDeclaracao()">' + opcoesUfDeclaracao(municipioDecl.uf) + '</select>' +
+          '<label for="destNovaTipo">Destinatária (comprovação junto à)</label>' +
+          '<select id="destNovaTipo" onchange="atualizarDestinatariaDeclaracao()">' + opcoesDestinatariaDeclaracao(destDecl) + '</select>' +
+          '<div id="destNovaOutroCaixa"' + (destDecl === 'outro' ? '' : ' style="display:none"') + '>' +
+          '<label for="destNovaOutro">Outra destinatária</label>' +
+          '<input id="destNovaOutro" value="' + escHtml(destDecl === 'outro' ? visitaAtual.destinataria : '') + '" oninput="atualizarDestinatariaDeclaracao(true)"></div>' +
+          '<label for="destNova">Destinatária que vai para a declaração</label>' +
+          '<input id="destNova" value="' + escHtml(destinatariaInicialDeclaracao(visitaAtual.destinataria, p.municipio)) + '" readonly>' +
+          '<label for="declGabinete">Gabinete visitado</label>' +
+          '<input id="declGabinete" value="Câmara dos Deputados · Gabinete do Deputado Sanderson – PL/RS (Ubiratan Sanderson)" readonly>' +
+          '<label for="declTextoModelo">Modelo do texto complementar</label>' +
+          '<select id="declTextoModelo" onchange="aplicarModeloTextoDeclaracao()">' +
+          '<option value="demandas" selected>Demandas e recursos (padrão)</option>' +
+          '<option value="emenda">Solicitação de emenda parlamentar</option>' +
+          '<option value="agenda">Agenda institucional</option>' +
+          '<option value="oficio">Entrega de ofício</option>' +
+          '<option value="personalizado">Personalizado (editar abaixo)</option></select>' +
           '<label for="declTexto">Texto complementar da declaração</label>' +
-          '<textarea id="declTexto" rows="4">' + escHtml(textoPadraoDeclaracao(p.municipio)) + '</textarea>' +
+          '<textarea id="declTexto" rows="4" oninput="marcarTextoPersonalizadoDeclaracao()">' + escHtml(textoPadraoDeclaracao(p.municipio)) + '</textarea>' +
           '<label for="declAssinatura">Assinatura (assessor que gera)</label>' +
           '<input id="declAssinatura" value="' + escHtml(nomeAssinatura || 'Assessor logado') + '" readonly>' +
           '<small>Número da declaração é gerado automaticamente na emissão. Nome, cargo e município alterados aqui também atualizam o cadastro do visitante.</small>' +
@@ -440,6 +460,166 @@ function salvarPauta(idVisita, btnClicado) {
 }
 
 
+function normalizarDecl(texto) {
+  return String(texto || '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+}
+var CARGOS_DECLARACAO = [
+  'Vereador', 'Vereadora', 'Prefeito', 'Prefeita', 'Vice-prefeito', 'Vice-prefeita',
+  'Secretário Municipal', 'Secretária Municipal', 'Secretário', 'Secretária',
+  'Secretário Parlamentar', 'Secretária Parlamentar',
+  'Assessor Parlamentar', 'Assessora Parlamentar', 'Assessor', 'Assessora',
+  'Chefe de Gabinete', 'Presidente da Câmara', 'Presidenta da Câmara',
+  'Diretor', 'Diretora', 'Servidor', 'Servidora', 'Deputado', 'Deputada',
+  'Senador', 'Senadora'
+];
+function opcoesCargoDeclaracao(cargoAtual) {
+  var atual = normalizarDecl(cargoAtual);
+  var conhecido = CARGOS_DECLARACAO.filter(function (cargo) {
+    return normalizarDecl(cargo) === atual;
+  })[0];
+  var opcoes = CARGOS_DECLARACAO.map(function (cargo) {
+    return '<option value="' + escHtml(cargo) + '"' +
+      (conhecido === cargo ? ' selected' : '') + '>' + escHtml(cargo) + '</option>';
+  }).join('');
+  opcoes += '<option value="Outro"' + (!conhecido ? ' selected' : '') + '>Outro</option>';
+  return { opcoes: opcoes, outro: !conhecido };
+}
+function cargoDeclaracao() {
+  var seletor = document.getElementById('declCargo');
+  if (!seletor) return '';
+  return seletor.value === 'Outro' ? valor('declCargoOutro') : seletor.value;
+}
+var UFS_DECLARACAO = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG',
+  'PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+function opcoesUfDeclaracao(ufAtual) {
+  var atual = String(ufAtual || '').toUpperCase();
+  return '<option value="">Selecione</option>' + UFS_DECLARACAO.map(function (uf) {
+    return '<option value="' + uf + '"' + (uf === atual ? ' selected' : '') + '>' + uf + '</option>';
+  }).join('');
+}
+function separarMunicipioUfDeclaracao(municipio) {
+  var bruto = String(municipio || '').trim();
+  var norm = normalizarDecl(bruto);
+  if (['df', 'distrito federal', 'brasilia', 'brasilia/df', 'brasilia - df', 'brasilia df'].indexOf(norm) >= 0) {
+    return { nome: 'Brasília', uf: 'DF' };
+  }
+  var achou = bruto.match(/^(.*?)(?:\s*[\/-]\s*|\s+)([A-Za-z]{2})$/);
+  if (achou && UFS_DECLARACAO.indexOf(achou[2].toUpperCase()) >= 0) {
+    return { nome: achou[1].trim(), uf: achou[2].toUpperCase() };
+  }
+  return { nome: bruto, uf: '' };
+}
+function municipioDeclaracao() {
+  var nome = valor('declMunicipioNome');
+  var uf = valor('declUf');
+  if (uf === 'DF' && ['brasilia', 'distrito federal'].indexOf(normalizarDecl(nome)) >= 0) return 'Brasília/DF';
+  return nome && uf ? nome + '/' + uf : nome;
+}
+function tipoDestinatariaDeclaracao(destinataria) {
+  var norm = normalizarDecl(destinataria);
+  if (norm === 'camara dos deputados') return 'camara-deputados';
+  if (norm === 'senado federal') return 'senado-federal';
+  if (/^camara municipal( de .+)?$/.test(norm)) return 'camara-municipal';
+  if (/^camara de vereadores( de .+)?$/.test(norm)) return 'camara-vereadores';
+  if (/^prefeitura municipal( de .+)?$/.test(norm)) return 'prefeitura-municipal';
+  if (/^administracao municipal( de .+)?$/.test(norm)) return 'administracao-municipal';
+  return 'outro';
+}
+function opcoesDestinatariaDeclaracao(tipoAtual) {
+  var opcoes = [
+    ['camara-municipal', 'Câmara Municipal do município/UF'],
+    ['camara-vereadores', 'Câmara de Vereadores do município/UF'],
+    ['prefeitura-municipal', 'Prefeitura Municipal do município/UF'],
+    ['administracao-municipal', 'Administração Municipal do município/UF'],
+    ['camara-deputados', 'Câmara dos Deputados'],
+    ['senado-federal', 'Senado Federal'],
+    ['outro', 'Outro órgão ou instituição']
+  ];
+  return opcoes.map(function (opcao) {
+    return '<option value="' + opcao[0] + '"' +
+      (opcao[0] === tipoAtual ? ' selected' : '') + '>' + opcao[1] + '</option>';
+  }).join('');
+}
+function destinatariaPorTipoDeclaracao(tipo) {
+  var municipio = municipioDeclaracao();
+  if (tipo === 'camara-deputados') return 'Câmara dos Deputados';
+  if (tipo === 'senado-federal') return 'Senado Federal';
+  if (tipo === 'outro') return valor('destNovaOutro');
+  var nomes = {
+    'camara-municipal': 'Câmara Municipal',
+    'camara-vereadores': 'Câmara de Vereadores',
+    'prefeitura-municipal': 'Prefeitura Municipal',
+    'administracao-municipal': 'Administração Municipal'
+  };
+  return nomes[tipo] && municipio ? nomes[tipo] + ' de ' + municipio : (nomes[tipo] || '');
+}
+function destinatariaInicialDeclaracao(destinataria, municipio) {
+  var norm = normalizarDecl(destinataria);
+  var nomes = {
+    'camara municipal': 'Câmara Municipal',
+    'camara de vereadores': 'Câmara de Vereadores',
+    'prefeitura municipal': 'Prefeitura Municipal',
+    'administracao municipal': 'Administração Municipal'
+  };
+  return nomes[norm] && municipio ? nomes[norm] + ' de ' + municipio : String(destinataria || '');
+}
+function atualizarDestinatariaDeclaracao(manterOutro) {
+  var seletor = document.getElementById('destNovaTipo');
+  var caixa = document.getElementById('destNovaOutroCaixa');
+  var previa = document.getElementById('destNova');
+  if (!seletor || !previa) return;
+  if (caixa) caixa.style.display = seletor.value === 'outro' ? '' : 'none';
+  previa.value = destinatariaPorTipoDeclaracao(seletor.value);
+  if (manterOutro && seletor.value !== 'outro') return;
+}
+function definirDestinatariaDeclaracao(destinataria) {
+  var seletor = document.getElementById('destNovaTipo');
+  var outro = document.getElementById('destNovaOutro');
+  var previa = document.getElementById('destNova');
+  if (!seletor || !previa) return;
+  seletor.value = tipoDestinatariaDeclaracao(destinataria);
+  if (outro) outro.value = seletor.value === 'outro' ? String(destinataria || '') : '';
+  atualizarDestinatariaDeclaracao();
+  // Preserva a destinatária já registrada nesta visita, inclusive
+  // consórcio ou nome institucional fora das opções fechadas. Só completa
+  // com município/UF quando ela veio genérica, sem o município.
+  previa.value = destinatariaInicialDeclaracao(destinataria, municipioDeclaracao());
+}
+function artigoPorCargoDeclaracao(cargo) {
+  var norm = normalizarDecl(cargo);
+  if (/(vereadora|prefeita|deputada|secretaria|assessora|diretora|presidenta|senadora|governadora|servidora)/.test(norm)) return 'a';
+  if (/(vereador|prefeito|deputado|secretario|assessor|diretor|senador|governador|servidor)/.test(norm)) return 'o';
+  return '';
+}
+function tipoDestinatariaPorCargoDeclaracao(cargo) {
+  var norm = normalizarDecl(cargo);
+  if (/\b(secretario|secretaria|assessor|assessora) parlamentar\b/.test(norm)) return 'camara-deputados';
+  if (/^(vereador|vereadora)$/.test(norm) || /^(presidente|presidenta) da camara$/.test(norm)) return 'camara-municipal';
+  if (/^(prefeito|prefeita|vice-prefeito|vice-prefeita|secretario municipal|secretaria municipal)$/.test(norm)) return 'prefeitura-municipal';
+  // Secretário genérico, assessor genérico, chefe de gabinete e demais
+  // cargos não determinam sozinhos a destinatária: mantém a já conferida.
+  return '';
+}
+function atualizarCargoDeclaracao(somenteOutro) {
+  var seletor = document.getElementById('declCargo');
+  var caixa = document.getElementById('declCargoOutroCaixa');
+  if (!seletor) return;
+  if (caixa) caixa.style.display = seletor.value === 'Outro' ? '' : 'none';
+  var cargo = cargoDeclaracao();
+  var artigo = artigoPorCargoDeclaracao(cargo);
+  var campoArtigo = document.getElementById('declArtigo');
+  if (artigo && campoArtigo) campoArtigo.value = artigo;
+  if (!somenteOutro) {
+    var tipo = tipoDestinatariaPorCargoDeclaracao(cargo);
+    var seletorDest = document.getElementById('destNovaTipo');
+    if (tipo && seletorDest) {
+      seletorDest.value = tipo;
+      atualizarDestinatariaDeclaracao();
+    }
+  }
+}
+
 function tituloBonitoDecl(texto) {
   return String(texto || '').trim().toLowerCase().split(/\s+/).map(function (palavra) {
     if (/^(df|rs|pl|pt|psdb|mdb|pp|uniao|união)$/.test(palavra)) return palavra.toUpperCase();
@@ -458,20 +638,54 @@ function textoPadraoDeclaracao(municipio) {
   return 'Na oportunidade, apresentou demandas de interesse ' + interesseTerritorialDecl(municipio) +
     ' solicitando a articulação do deputado para assegurar os recursos necessários para efetivá-las.';
 }
+function textoModeloDeclaracao(modelo, municipio) {
+  var interesse = interesseTerritorialDecl(municipio);
+  if (modelo === 'emenda') {
+    return 'Na oportunidade, tratou de solicitação de emenda parlamentar de interesse ' + interesse +
+      ', solicitando a articulação do deputado para assegurar os recursos necessários para efetivá-la.';
+  }
+  if (modelo === 'agenda') {
+    return 'Na oportunidade, participou de agenda institucional neste gabinete, tratando de pautas de interesse ' +
+      interesse + '.';
+  }
+  if (modelo === 'oficio') {
+    return 'Na oportunidade, entregou ofício com demandas de interesse ' + interesse +
+      ', solicitando a articulação do deputado para assegurar os recursos necessários para efetivá-las.';
+  }
+  return textoPadraoDeclaracao(municipio);
+}
 var TEXTO_DECL_ANTERIOR = '';
-function atualizarTextoDeclaracao() {
+function aplicarModeloTextoDeclaracao() {
   var campo = document.getElementById('declTexto');
-  if (!campo) return;
-  var novo = textoPadraoDeclaracao(valor('declMunicipio'));
-  if (!campo.value.trim() || campo.value === TEXTO_DECL_ANTERIOR) campo.value = novo;
-  TEXTO_DECL_ANTERIOR = novo;
+  var seletor = document.getElementById('declTextoModelo');
+  if (!campo || !seletor || seletor.value === 'personalizado') return;
+  campo.value = textoModeloDeclaracao(seletor.value, municipioDeclaracao());
+  TEXTO_DECL_ANTERIOR = campo.value;
+}
+function marcarTextoPersonalizadoDeclaracao() {
+  var campo = document.getElementById('declTexto');
+  var seletor = document.getElementById('declTextoModelo');
+  if (!campo || !seletor) return;
+  if (campo.value !== TEXTO_DECL_ANTERIOR) seletor.value = 'personalizado';
+}
+function atualizarTextoDeclaracao() {
+  var seletor = document.getElementById('declTextoModelo');
+  if (seletor && seletor.value !== 'personalizado') aplicarModeloTextoDeclaracao();
+}
+function atualizarMunicipioDeclaracao() {
+  var seletorDest = document.getElementById('destNovaTipo');
+  if (seletorDest && seletorDest.value !== 'outro' &&
+      seletorDest.value !== 'camara-deputados' && seletorDest.value !== 'senado-federal') {
+    atualizarDestinatariaDeclaracao();
+  }
+  atualizarTextoDeclaracao();
 }
 
 function trocarVisitaDeclaracao() {
   var id = Number(document.getElementById('declVisita').value) || 0;
   var v = VISITAS_DETALHE.filter(function (x) { return Number(x.idVisita) === id; })[0];
   if (!v) return;
-  document.getElementById('destNova').value = v.destinataria || '';
+  definirDestinatariaDeclaracao(v.destinataria || '');
   var art = document.getElementById('declArtigo');
   if (art) art.value = v.artigo === 'a' ? 'a' : 'o';
 }
@@ -480,11 +694,23 @@ function declaracaoNova(idPessoa) {
   var id = Number(document.getElementById('declVisita').value) || 0;
   // Nome, cargo e municipio editados no formulario valem para o PDF:
   // salva no cadastro do visitante antes de gerar (backend le de la).
-  var dados = { nome: valor('declNome'), cargo: valor('declCargo'),
+  var dados = { nome: valor('declNome'), cargo: cargoDeclaracao(),
     orgao: valor('cadOrgao'), partido: valor('cadPartido'),
-    municipio: valor('declMunicipio'), instagram: valor('cadInstagram'),
+    municipio: municipioDeclaracao(), instagram: valor('cadInstagram'),
     telefone: valor('cadTelefone') };
   if (!dados.nome) { mostrar('msgPainel', 'Confira o nome do visitante antes de gerar.', 'erro'); return; }
+  if (!dados.cargo) { mostrar('msgPainel', 'Selecione ou informe o cargo do visitante antes de gerar.', 'erro'); return; }
+  if (!valor('declMunicipioNome') || !valor('declUf')) {
+    mostrar('msgPainel', 'Confira o município e selecione a UF do visitante antes de gerar.', 'erro'); return;
+  }
+  if (!/^[A-Za-zÀ-ÖØ-öø-ÿ'’ .-]+$/.test(valor('declMunicipioNome'))) {
+    mostrar('msgPainel', 'Confira o nome do município: use somente letras, espaços, hífen e apóstrofo.', 'erro'); return;
+  }
+  if (valor('declUf') === 'DF' && /municipal|vereadores/.test(valor('destNovaTipo'))) {
+    mostrar('msgPainel', 'Brasília/DF não é município: selecione Câmara dos Deputados, Senado Federal ou outra destinatária.', 'erro'); return;
+  }
+  if (!valor('destNova')) { mostrar('msgPainel', 'Selecione ou informe a destinatária antes de gerar.', 'erro'); return; }
+  if (!valor('declTexto')) { mostrar('msgPainel', 'Confira o texto complementar antes de gerar.', 'erro'); return; }
   var concluirSalvar = iniciarCarregamento(document.getElementById('btnDeclNova'), 'Conferindo campos...');
   if (!concluirSalvar) return;
   mostrar('msgPainel', 'Salvando os campos conferidos...', 'ok');
