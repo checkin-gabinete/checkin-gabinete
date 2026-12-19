@@ -6,45 +6,72 @@
  <meta name="google-site-verification" content="1-s5cCj-6xbjeFzTG5ox-G4llv393LaIblgB1Jh0iMg" />
  <title>Check-in Gabinete</title>
 <style>
-  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-  body { margin: 0; background: #f4f6f8; color: #17202a; }
-  .topo { background: #123a6d; color: #fff; padding: 22px 18px; text-align: center; }
-  .topo h1 { margin: 0; font-size: 24px; letter-spacing: .5px; }
-  .topo p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
-  .cartao { max-width: 560px; margin: 18px auto; background: #fff; border-radius: 14px;
-    padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 5px; }
-  input, select, textarea { width: 100%; padding: 12px; font-size: 16px;
-    border: 1px solid #c9d2dc; border-radius: 9px; background: #fff; }
-  button { width: 100%; padding: 14px; margin-top: 18px; font-size: 16px; font-weight: 700;
-    color: #fff; background: #1a7f4b; border: 0; border-radius: 10px; cursor: pointer; }
-  button.secundario { background: #123a6d; }
-  button:disabled { opacity: .55; }
-  .msg { margin-top: 14px; padding: 12px; border-radius: 9px; font-size: 15px; display: none; }
-  .ok { background: #e3f4ea; color: #145c36; display: block; }
-  .erro { background: #fde8e8; color: #8c1d1d; display: block; }
-  .linha { display: flex; gap: 10px; } .linha > div { flex: 1; }
-  .item { border: 1px solid #e1e7ee; border-radius: 10px; padding: 12px; margin-top: 10px; }
-  .item b { font-size: 16px; } .item small { color: #5a6b7a; display: block; margin-top: 2px; }
-  .item button { margin-top: 10px; padding: 10px; font-size: 14px; }
-  .resumo { display: flex; gap: 10px; text-align: center; }
-  .resumo div { flex: 1; background: #eef3f9; border-radius: 10px; padding: 12px; }
-  .resumo b { font-size: 24px; display: block; color: #123a6d; }
-  h2 { font-size: 17px; margin: 22px 0 4px; }
-  .historico-resumo { border: 1px solid #cfe0f2; background: #eef3f9; border-radius: 10px;
-    padding: 6px 14px; margin-top: 10px; }
-  .historico-resumo .visita-linha { display: flex; justify-content: space-between; gap: 10px;
-    padding: 9px 0; border-bottom: 1px solid #d7e3f0; font-size: 15px; }
-  .historico-resumo .visita-linha:last-child { border-bottom: 0; }
-  .historico-resumo .visita-linha b { color: #123a6d; white-space: nowrap; }
-  .historico-resumo .visita-linha small { color: #5a6b7a; text-align: right; }
-  .selfie-box { text-align:left; border:1px solid #cfe0f2; background:#f7fbff;
-    border-radius:12px; padding:16px; margin-top:18px; }
-  .selfie-box h3 { margin:0 0 8px; font-size:18px; color:#123a6d; }
-  .selfie-box p { color:#425466; line-height:1.45; }
-  .selfie-box img { display:none; width:100%; max-height:420px; object-fit:cover;
-    border-radius:12px; margin-top:12px; }
-  button.claro { background:#fff; color:#123a6d; border:1px solid #b9c9da; }
+:root{--azul-950:#0a2242;--azul-900:#0e2f5c;--azul-800:#123a6d;--azul-700:#1a4d8f;--azul-100:#e8eff7;--azul-50:#f4f7fb;--verde-700:#14663e;--verde-600:#1a7f4b;--verde-50:#e9f5ee;--ouro-500:#c9a227;--ouro-100:#f7efce;--tinta:#16202b;--tinta-2:#43536a;--tinta-3:#5d6d80;--linha:#d9e2ec;--linha-forte:#aebfd2;--fundo:#eef1f5;--erro-fundo:#fdecec;--erro-tinta:#8c1d1d;--raio:16px;--raio-sm:12px;--sombra:0 1px 2px rgba(10,34,66,.06),0 12px 32px -12px rgba(10,34,66,.18)}
+*{box-sizing:border-box;font-family:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+body{margin:0;background:var(--fundo);color:var(--tinta);-webkit-font-smoothing:antialiased}
+.topo{background:linear-gradient(180deg,var(--azul-900),var(--azul-950));color:#fff;text-align:center;padding:30px 20px 42px;border-bottom:3px solid var(--ouro-500)}
+.topo img{width:68px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.topo h1{margin:10px 0 0;font-size:26px;font-weight:800;letter-spacing:2.5px}
+.topo .gabinete{margin:6px 0 0;font-size:15px;opacity:.94}
+.topo .slogan{margin:8px 0 0;font-size:12.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ouro-100)}
+.seguro{max-width:560px;margin:16px auto 0;background:rgba(255,255,255,.08);color:#f3e9c8;border:1px solid rgba(201,162,39,.45);border-radius:var(--raio-sm);padding:11px 14px;font-size:14px;line-height:1.45}
+.cartao{max-width:600px;margin:-22px auto 20px;background:#fff;border:1px solid var(--linha);border-radius:20px;padding:26px;box-shadow:var(--sombra)}
+.progresso{margin:4px 0 20px}
+.progresso .trilha{height:8px;background:var(--azul-100);border-radius:999px;overflow:hidden}
+.progresso .barra{height:100%;background:var(--verde-600);border-radius:999px;transition:width .35s cubic-bezier(.2,.7,.3,1)}
+.progresso p{margin:8px 0 0;font-size:13.5px;color:var(--tinta-2);font-weight:600}
+h2{font-size:23px;line-height:1.25;margin:0 0 8px;color:var(--azul-950)}
+.sub{font-size:16px;line-height:1.55;color:var(--tinta-2);margin:0 0 6px}
+.passos{list-style:none;margin:18px 0 4px;padding:0;display:grid;gap:10px}
+.passos li{display:flex;gap:12px;align-items:flex-start;background:var(--azul-50);border:1px solid var(--linha);border-radius:var(--raio);padding:13px 14px;font-size:15.5px;line-height:1.45}
+.passos .n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--azul-800);color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+label{display:block;font-size:14px;font-weight:650;color:var(--tinta-2);margin:18px 0 6px}
+input,select,textarea{width:100%;padding:15px 14px;font-size:17px;border:1.5px solid var(--linha-forte);border-radius:var(--raio-sm);background:#fff;color:var(--tinta)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul-700);box-shadow:0 0 0 4px rgba(26,77,143,.16)}
+input[aria-invalid="true"]{border-color:#c0392b;box-shadow:0 0 0 4px rgba(192,57,43,.12)}
+.ajuda{font-size:13.5px;color:var(--tinta-3);line-height:1.5;margin:7px 0 0}
+.erro-campo{display:none;background:var(--erro-fundo);color:var(--erro-tinta);border:1px solid #f3c2c2;border-radius:var(--raio-sm);padding:11px 13px;font-size:15px;line-height:1.45;margin-top:10px}
+.erro-campo.mostrar{display:block}
+.linha{display:flex;gap:12px}.linha>div{flex:1}.linha .uf{flex:0 0 110px}
+button{width:100%;min-height:56px;padding:15px;margin-top:20px;font-size:17px;font-weight:700;color:#fff;background:var(--verde-600);border:0;border-radius:var(--raio-sm);cursor:pointer;box-shadow:0 6px 16px -6px rgba(20,102,62,.55)}
+button.secundario{background:var(--azul-800);box-shadow:0 6px 16px -6px rgba(10,34,66,.5)}
+button.claro{background:#fff;color:var(--azul-800);border:1.5px solid var(--linha-forte);box-shadow:none}
+button:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+button .spinner{display:inline-block;width:18px;height:18px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;vertical-align:-4px;margin-right:9px;animation:girar .7s linear infinite}
+button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--azul-800)}
+@keyframes girar{to{transform:rotate(360deg)}}
+.btn-espera{margin-top:10px;padding:11px 13px;border-radius:var(--raio-sm);background:var(--ouro-100);border:1px solid #e3c878;color:#664d03;font-size:14px;font-weight:600;line-height:1.45;text-align:center}
+.voltar{background:none;border:0;box-shadow:none;color:var(--azul-700);width:auto;min-height:44px;padding:8px 4px;margin:0 0 6px;font-size:15.5px;font-weight:650;cursor:pointer}
+.reconhecido{background:var(--verde-50);border:1px solid #bfe3cf;border-radius:var(--raio);padding:16px;margin-top:16px}
+.reconhecido b{font-size:18px;color:var(--verde-700)}
+.reconhecido p{margin:5px 0 0;color:var(--tinta-2);line-height:1.5;font-size:15px}
+.opcoes{display:grid;gap:10px;margin-top:8px}
+.opcao{display:flex;gap:12px;align-items:center;border:1.5px solid var(--linha-forte);border-radius:var(--raio);padding:15px;font-size:16px;cursor:pointer;background:#fff;margin:0;font-weight:600;color:var(--tinta)}
+.opcao input{width:22px;height:22px;flex:0 0 22px;accent-color:var(--verde-600)}
+.opcao small{display:block;color:var(--tinta-3);font-size:13.5px;margin-top:2px;line-height:1.4;font-weight:400}
+.selfie-area{border:2px dashed var(--linha-forte);border-radius:var(--raio);background:var(--azul-50);text-align:center;padding:24px 18px;margin-top:16px}
+.selfie-area p{margin:0;color:var(--tinta-2);line-height:1.55;font-size:15.5px}
+.selfie-area img{display:none;width:100%;max-height:380px;object-fit:cover;border-radius:12px;margin-top:12px}
+.consentimento{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45;color:var(--tinta-2);margin-top:14px;cursor:pointer}
+.consentimento input{width:22px;height:22px;flex:0 0 22px;accent-color:var(--verde-600);margin-top:1px}
+.resumo{border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;margin-top:16px}
+.resumo .item{display:flex;justify-content:space-between;gap:16px;padding:13px 15px;border-bottom:1px solid var(--linha);font-size:15.5px}
+.resumo .item:last-child{border-bottom:0}
+.resumo .rotulo{color:var(--tinta-3);font-weight:600}
+.resumo .valor{text-align:right;font-weight:650}
+.resumo button.editar{width:auto;min-height:0;margin:0;padding:2px 0;background:none;border:0;box-shadow:none;color:var(--azul-700);font-size:14.5px;font-weight:700;cursor:pointer}
+.sucesso{text-align:center;padding:8px 0 2px}
+.sucesso .selo{width:84px;height:84px;margin:4px auto 16px;border-radius:50%;background:var(--verde-50);border:2px solid #bfe3cf;color:var(--verde-700);display:grid;place-items:center;font-size:42px;font-weight:800}
+.proximos{text-align:left;background:var(--azul-50);border:1px solid var(--linha);border-radius:var(--raio);padding:16px 18px;margin-top:18px}
+.proximos h3{margin:0 0 8px;font-size:16px;color:var(--azul-900)}
+.proximos ol{margin:0;padding-left:20px;line-height:1.65;font-size:15.5px;color:var(--tinta-2)}
+.msg{margin-top:14px;padding:12px;border-radius:var(--raio-sm);font-size:15px;line-height:1.45;display:none}
+.msg.ok{background:var(--verde-50);color:var(--verde-700);display:block}
+.msg.erro{background:var(--erro-fundo);color:var(--erro-tinta);display:block}
+.etapa{display:none}.etapa.ativa{display:block;animation:subir .35s cubic-bezier(.2,.7,.3,1) both}
+@keyframes subir{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.etapa.ativa{animation:none}*{transition:none!important}button .spinner{animation-duration:1.4s}}
+@media (max-width:560px){.cartao{margin:-18px 12px 16px;padding:22px 18px}.topo{padding:26px 16px 38px}.topo h1{font-size:23px}h2{font-size:21px}.linha{flex-direction:column;gap:0}.linha .uf{flex:1}}
 </style>
 <link rel="canonical" href="https://checkin-gabinete.github.io/checkin-gabinete/">
 <meta name="robots" content="index, follow">
@@ -58,73 +85,172 @@
 <link rel="stylesheet" href="design-v2.css">
 </head>
 <body>
-<div class="topo">
-  <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/250px-Coat_of_arms_of_Brazil.svg.png" alt="Brasão da República" style="width:64px;height:auto">
+<header class="topo">
+  <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/250px-Coat_of_arms_of_Brazil.svg.png" alt="Brasão da República">
   <h1>CHECK-IN GABINETE</h1>
-  <p>Gabinete do Deputado Sanderson – PL/RS</p>
-  <p>Cada visita, uma conexão</p><div style="background:#fff3cd;color:#664d03;border-radius:9px;padding:10px 12px;margin:14px auto 0;max-width:560px;font-size:14px;font-weight:600">Aviso de segurança: este é o sistema oficial do gabinete. Nunca pedimos senha de banco ou dados de cartão.</div>
-</div>
+  <p class="gabinete">Gabinete do Deputado Sanderson – PL/RS</p>
+  <p class="slogan">Cada visita, uma conexão</p>
+  <div class="seguro">Aviso de segurança: este é o sistema oficial do gabinete. Nunca pedimos senha de banco ou dados de cartão.</div>
+</header>
 
-<div id="modoVisitante">
-<div class="cartao" id="telaVisitante">
-  <label>Seu CPF</label>
-  <input id="cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14">
-<div class="form-text">Usamos seu CPF apenas para localizar seu cadastro e registrar sua visita ao gabinete. Ele não é exibido publicamente.</div>
-  <p style="font-size:12px;color:#5a6b7a;margin:8px 0 0">Seus dados são usados só para o registro de visitas do gabinete.</p>
-  <button class="secundario" id="btnBuscar" onclick="buscar()">Continuar</button>
-  <div id="reconhecido" style="display:none">
-    <div class="item"><b id="recNome"></b><small id="recDados"></small></div>
-    <label>A visita foi previamente agendada?</label>
-    <select id="agendadaRec"><option>Não</option><option>Sim</option></select>
-    <div id="instagramRecBox" style="display:none">
-      <label for="instagramRec">Seu Instagram (obrigatório)</label>
-      <input id="instagramRec" placeholder="@seuinstagram ou @naotem" autocomplete="off">
-      <p style="font-size:12px;color:#5a6b7a;margin:6px 0 0">Se você não tiver Instagram, preencha @naotem.</p>
-    </div>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="declaracaoRec" style="width:auto"> Vou precisar de declaração de comparecimento</label>
-    <button id="btnConfirmarRec" onclick="confirmar(this)">Confirmar check-in</button>
-    <button class="secundario" onclick="atualizarDados()">Atualizar meus dados</button>
+<main class="cartao" id="telaVisitante">
+  <div class="progresso" id="progresso">
+    <div class="trilha"><div class="barra" id="barra" style="width:17%"></div></div>
+    <p id="progressoTexto">Etapa 1 de 6 · leva cerca de 1 minuto</p>
   </div>
-  <div id="formulario" style="display:none">
-    <label>Nome completo</label><input id="nome">
-    <div class="linha">
-      <div><label>Cargo ou função</label><select id="cargo" onchange="orgaoAutomatico()"><option value="">Selecione</option><option>Vereador</option><option>Vereadora</option><option>Prefeito</option><option>Prefeita</option><option>Vice-prefeito</option><option>Vice-prefeita</option><option>Secretário Municipal</option><option>Secretária Municipal</option><option>Assessor</option><option>Assessora</option><option>Diretor</option><option>Diretora</option><option>Presidente da Câmara</option><option>Servidor</option><option>Servidora</option><option>Outro</option></select></div>
-      <div><label>Partido político</label><select id="partido"><option value="">Selecione</option><option value="Sem filiação">Sem filiação</option><option value="AGIR">AGIR</option><option value="Avante">Avante</option><option value="Cidadania">Cidadania</option><option value="DC">DC</option><option value="MDB">MDB</option><option value="MOBILIZA">MOBILIZA</option><option value="NOVO">NOVO</option><option value="PCdoB">PCdoB</option><option value="PCB">PCB</option><option value="PCO">PCO</option><option value="PDT">PDT</option><option value="PL">PL</option><option value="PMB">PMB</option><option value="Podemos">Podemos</option><option value="PP">PP</option><option value="PRD">PRD</option><option value="PSB">PSB</option><option value="PSD">PSD</option><option value="PSDB">PSDB</option><option value="PSOL">PSOL</option><option value="PSTU">PSTU</option><option value="PT">PT</option><option value="PV">PV</option><option value="Rede">Rede</option><option value="Republicanos">Republicanos</option><option value="Solidariedade">Solidariedade</option><option value="União Brasil">União Brasil</option><option value="UP">UP</option><option value="Outro">Outro</option></select></div>
+
+  <!-- Etapa 1: boas-vindas e CPF -->
+  <section class="etapa ativa" data-etapa="1">
+    <h2>Bem-vindo ao gabinete</h2>
+    <p class="sub">Registre sua visita em cerca de <b>1 minuto</b>. A equipe é avisada na hora e você não precisa repetir seus dados nas próximas visitas.</p>
+    <ol class="passos">
+      <li><span class="n">1</span><span>Você informa o CPF. Se já veio antes, seus dados aparecem prontos.</span></li>
+      <li><span class="n">2</span><span>Confere as informações e o motivo da visita.</span></li>
+      <li><span class="n">3</span><span>Confirma e pronto: é só aguardar ser chamado.</span></li>
+    </ol>
+    <label for="cpf">Seu CPF</label>
+    <input id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14" aria-describedby="cpfAjuda cpfErro">
+    <p class="ajuda" id="cpfAjuda">Usamos o CPF apenas para localizar seu cadastro e registrar a visita. Ele não é exibido publicamente.</p>
+    <div class="erro-campo" id="cpfErro" role="alert"></div>
+    <button class="secundario" id="btnBuscar" type="button" onclick="buscar()">Continuar</button>
+  </section>
+
+  <!-- Etapa 2: reconhecimento ou cadastro -->
+  <section class="etapa" data-etapa="2">
+    <button class="voltar" type="button" onclick="irEtapa(1)">← Voltar</button>
+    <h2 id="tituloEtapa2">Seus dados</h2>
+    <p class="sub" id="subEtapa2">Preencha uma vez. Nas próximas visitas, é só confirmar.</p>
+    <div class="reconhecido" id="recBox" style="display:none">
+      <b id="recNome"></b>
+      <p id="recDados"></p>
     </div>
-    <label>Órgão ou instituição</label><input id="orgao">
-    <label>Município/UF</label><input id="municipio" placeholder="Cidade/UF ou Brasília/DF">
+    <label for="nome">Nome completo</label>
+    <input id="nome" autocomplete="name">
+    <div class="erro-campo" id="nomeErro" role="alert"></div>
     <div class="linha">
-      <div><label>Instagram (obrigatório)</label><input id="instagram" placeholder="@seuinstagram ou @naotem" autocomplete="off"><p style="font-size:12px;color:#5a6b7a;margin:6px 0 0">Se não tiver, preencha @naotem.</p></div>
-      <div><label>Telefone (DDD + número)</label><input id="telefone" inputmode="tel"></div>
+      <div>
+        <label for="cargo">Cargo ou função</label>
+        <select id="cargo" onchange="orgaoAutomatico()"><option value="">Selecione</option><option>Vereador</option><option>Vereadora</option><option>Prefeito</option><option>Prefeita</option><option>Vice-prefeito</option><option>Vice-prefeita</option><option>Secretário Municipal</option><option>Secretária Municipal</option><option>Assessor Parlamentar</option><option>Assessora Parlamentar</option><option>Assessor</option><option>Assessora</option><option>Chefe de gabinete</option><option>Diretor</option><option>Diretora</option><option>Presidente da Câmara</option><option>Presidenta da Câmara</option><option>Servidor</option><option>Servidora</option><option>Visitante</option><option>Outro</option></select>
+      </div>
+      <div>
+        <label for="partido">Partido político</label>
+        <select id="partido"><option value="">Selecione</option><option value="Sem filiação">Sem filiação</option><option value="AGIR">AGIR</option><option value="Avante">Avante</option><option value="Cidadania">Cidadania</option><option value="DC">DC</option><option value="MDB">MDB</option><option value="MOBILIZA">MOBILIZA</option><option value="NOVO">NOVO</option><option value="PCdoB">PCdoB</option><option value="PCB">PCB</option><option value="PCO">PCO</option><option value="PDT">PDT</option><option value="PL">PL</option><option value="PMB">PMB</option><option value="Podemos">Podemos</option><option value="PP">PP</option><option value="PRD">PRD</option><option value="PSB">PSB</option><option value="PSD">PSD</option><option value="PSDB">PSDB</option><option value="PSOL">PSOL</option><option value="PSTU">PSTU</option><option value="PT">PT</option><option value="PV">PV</option><option value="Rede">Rede</option><option value="Republicanos">Republicanos</option><option value="Solidariedade">Solidariedade</option><option value="União Brasil">União Brasil</option><option value="UP">UP</option><option value="Outro">Outro</option></select>
+      </div>
     </div>
-    <label>A visita foi previamente agendada?</label>
-    <select id="agendada"><option>Não</option><option>Sim</option></select>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="declaracao" style="width:auto"> Vou precisar de declaração de comparecimento</label>
-    <button id="btnCheckin" onclick="confirmar(this)">Confirmar check-in</button>
-  </div>
-  <div id="sucesso" style="display:none;text-align:center;padding:18px 6px">
-    <div style="font-size:44px;color:#1a7f4b">✓</div>
-    <h2 id="sucessoTitulo" style="margin:8px 0 4px"></h2>
-    <p id="sucessoTexto" style="color:#5a6b7a;margin:0"></p>
-    <div id="selfieBox" class="selfie-box" style="display:none">
-      <h3>Quer registrar uma selfie? É opcional.</h3>
-      <p>Seu check-in já está concluído. A selfie serve somente para o registro interno desta visita no gabinete e não será publicada sem uma autorização separada. Você pode pular sem nenhum prejuízo.</p>
-      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:600">
-        <input type="checkbox" id="consentimentoSelfie" style="width:auto;margin-top:3px" onchange="atualizarBotaoSelfie()">
+    <label for="orgao">Órgão ou instituição</label>
+    <input id="orgao">
+    <div class="linha">
+      <div>
+        <label for="municipio">Município</label>
+        <input id="municipio" placeholder="Cidade" autocomplete="address-level2">
+      </div>
+      <div class="uf">
+        <label for="uf">UF</label>
+        <select id="uf"><option value="">UF</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select>
+      </div>
+    </div>
+    <label for="telefone">Celular com WhatsApp</label>
+    <input id="telefone" inputmode="tel" autocomplete="tel" placeholder="(00) 90000-0000" maxlength="15">
+    <p class="ajuda" id="telefoneAjuda">Só usamos para falar sobre a sua visita, se precisar.</p>
+    <button class="secundario" type="button" onclick="validarEtapa2()">Continuar</button>
+  </section>
+
+  <!-- Etapa 3: visita de hoje -->
+  <section class="etapa" data-etapa="3">
+    <button class="voltar" type="button" onclick="irEtapa(2)">← Voltar</button>
+    <h2>Sobre a visita de hoje</h2>
+    <p class="sub">Três toques e você já está quase lá.</p>
+    <label>A visita foi agendada?</label>
+    <div class="opcoes" role="radiogroup" aria-label="Visita agendada">
+      <label class="opcao"><input type="radio" name="agendadaOpt" value="Não" checked><span>Não, vim sem agendar</span></label>
+      <label class="opcao"><input type="radio" name="agendadaOpt" value="Sim"><span>Sim, tenho horário marcado</span></label>
+    </div>
+    <label for="motivo">Motivo da visita</label>
+    <select id="motivo" onchange="motivoOutro()">
+      <option value="">Selecione</option>
+      <option>Demandas e recursos para o município</option>
+      <option>Emenda parlamentar</option>
+      <option>Agenda institucional</option>
+      <option>Entrega de ofício ou documento</option>
+      <option>Reunião com a equipe</option>
+      <option>Outro</option>
+    </select>
+    <div id="motivoOutroBox" style="display:none">
+      <label for="motivoOutro">Qual é o motivo?</label>
+      <input id="motivoOutro" maxlength="200">
+    </div>
+    <label>Declaração de comparecimento</label>
+    <div class="opcoes">
+      <label class="opcao"><input type="checkbox" id="declaracao"><span>Vou precisar de declaração<small>A equipe deixa a declaração preparada, aguardando a emissão, e você recebe sem precisar pedir de novo.</small></span></label>
+    </div>
+    <button class="secundario" type="button" onclick="irEtapa(4)">Continuar</button>
+  </section>
+
+  <!-- Etapa 4: foto e Instagram -->
+  <section class="etapa" data-etapa="4">
+    <button class="voltar" type="button" onclick="irEtapa(3)">← Voltar</button>
+    <h2>Foto e Instagram</h2>
+    <p class="sub">A foto é <b>opcional</b> e ajuda a equipe a te reconhecer na recepção. Se preferir não tirar, é só pular, sem problema nenhum.</p>
+    <div class="selfie-area">
+      <p id="selfieEstado">Nenhuma foto tirada ainda.<br>Ela fica guardada só para a equipe do gabinete e não será publicada sem uma autorização separada.</p>
+      <img id="previaSelfie" alt="Prévia da sua selfie">
+      <label class="consentimento" style="text-align:left">
+        <input type="checkbox" id="consentimentoSelfie" onchange="atualizarBotaoSelfie()">
         <span>Autorizo o gabinete a guardar esta selfie no registro interno da minha visita.</span>
       </label>
       <input type="file" id="arquivoSelfie" accept="image/*" capture="user" style="display:none" onchange="prepararSelfie(event)">
-      <img id="previaSelfie" alt="Prévia da sua selfie">
-      <button id="btnTirarSelfie" class="secundario" onclick="tirarSelfie()" disabled>Marque a autorização para tirar a selfie</button>
-      <button id="btnEnviarSelfie" onclick="enviarSelfie()" style="display:none">Enviar selfie</button>
-      <button id="btnOutraSelfie" class="claro" onclick="tirarSelfie()" style="display:none">Tirar outra</button>
-      <button id="btnPularSelfie" class="claro" onclick="pularSelfie()">Pular selfie</button>
+      <button id="btnTirarSelfie" class="claro" type="button" onclick="tirarSelfie()" disabled>Marque a autorização para tirar a selfie</button>
+      <button id="btnOutraSelfie" class="claro" type="button" onclick="tirarSelfie()" style="display:none">Tirar outra</button>
+      <button id="btnRemoverSelfie" class="claro" type="button" onclick="removerSelfie()" style="display:none">Remover a foto</button>
       <div class="msg" id="msgSelfie"></div>
     </div>
-  </div>
+    <label for="instagram">Seu Instagram (obrigatório)</label>
+    <input id="instagram" autocomplete="off" placeholder="@seuinstagram">
+    <p class="ajuda" id="instagramAjuda">O @ entra sozinho. Não tem Instagram? <a href="#" onclick="semInstagram(event)">Toque aqui</a> que a gente preenche para você.</p>
+    <div class="erro-campo" id="instagramErro" role="alert"></div>
+    <button type="button" onclick="validarEtapa4()">Continuar</button>
+    <button class="claro" type="button" onclick="pularFoto()">Pular a foto e continuar</button>
+  </section>
+
+  <!-- Etapa 5: revisão -->
+  <section class="etapa" data-etapa="5">
+    <button class="voltar" type="button" onclick="irEtapa(4)">← Voltar</button>
+    <h2>Confira antes de confirmar</h2>
+    <p class="sub">Se algo estiver errado, toque em editar e corrija na hora.</p>
+    <div class="resumo" id="resumoRevisao"></div>
+    <div class="erro-campo" id="confirmarErro" role="alert"></div>
+    <button type="button" id="btnConfirmar" onclick="confirmar(this)">Confirmar check-in</button>
+    <p class="ajuda" style="text-align:center">Ao confirmar, a equipe do gabinete é avisada da sua chegada.</p>
+  </section>
+
+  <!-- Etapa 6: sucesso -->
+  <section class="etapa" data-etapa="6">
+    <div class="sucesso">
+      <div class="selo" aria-hidden="true">✓</div>
+      <h2 id="sucessoTitulo">Check-in confirmado</h2>
+      <p class="sub" id="sucessoTexto"></p>
+    </div>
+    <div class="resumo" id="resumoSucesso"></div>
+    <div id="selfieEnvioBox" style="display:none">
+      <p class="sub" style="margin-top:18px">Sua foto está pronta. Toque em enviar para guardá-la no registro da visita, ou pule sem nenhum prejuízo.</p>
+      <button id="btnEnviarSelfie" type="button" onclick="enviarSelfie()">Enviar selfie</button>
+      <button class="claro" type="button" onclick="pularEnvioSelfie()">Não enviar a foto</button>
+      <div class="msg" id="msgSelfieEnvio"></div>
+    </div>
+    <div class="proximos">
+      <h3>Próximos passos</h3>
+      <ol>
+        <li>Aguarde na recepção, a equipe vem te chamar pelo nome.</li>
+        <li>Se pediu declaração, ela é entregue pela equipe após o atendimento.</li>
+        <li>Precisando de algo, fale com a recepção do gabinete.</li>
+      </ol>
+    </div>
+    <button class="claro" type="button" onclick="location.reload()">Registrar outra visita</button>
+  </section>
+
   <div class="msg" id="msgVisitante"></div>
-</div>
-</div>
+</main>
+
 <footer class="rodape"><div class="container"><p><strong>Gabinete do Deputado Federal Sanderson</strong> — Câmara dos Deputados, Anexo IV, Gabinete 354, Brasília/DF.</p><p>Contato oficial: <a href="mailto:dep.sanderson@camara.leg.br">dep.sanderson@camara.leg.br</a> · <a href="tel:+556132155354">(61) 3215-5354</a></p><p>Os dados informados são usados somente para registrar e organizar as visitas ao gabinete, conforme a Lei Geral de Proteção de Dados (LGPD). Para solicitar acesso, correção ou exclusão dos seus dados, fale com o gabinete pelo e-mail oficial acima.</p></div></footer>
 <script>
 
@@ -155,30 +281,17 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxlM59m9FaNAySXTFogvw_17_
   }
   window.google = { script: { get run() { return runner(null, null); } } };
 })();
-function orgaoAutomatico() {
-  var cargo = valor('cargo');
-  var orgao = document.getElementById('orgao');
-  if (!orgao) return;
-  var automatico = '';
-  if (/Vereador|Presidente da Câmara/.test(cargo)) automatico = 'Câmara Municipal';
-  else if (/Prefeito|Prefeita|Vice|Secretári/.test(cargo)) automatico = 'Prefeitura Municipal';
-  // So preenche/atualiza se vazio ou se o valor atual veio do automatico.
-  if (automatico && (!orgao.value || orgao.dataset.auto === '1')) {
-    orgao.value = automatico; orgao.dataset.auto = '1';
-  }
-}
-function mascaraCpf(el) { var v = el.value.replace(/\D/g,'').slice(0,11); el.value = v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'); }
-function mascaraTelefone(el) { var v = el.value.replace(/\D/g,'').slice(0,11); if (v.length <= 2) { el.value = v; return; } var ddd = '(' + v.slice(0,2) + ') '; var resto = v.slice(2); var corte = v.length > 10 ? 5 : 4; el.value = ddd + (resto.length > corte ? resto.slice(0,corte) + '-' + resto.slice(corte) : resto); }
-document.addEventListener('input', function(e) {
-  if (e.target.id === 'cpf') mascaraCpf(e.target);
-  if (e.target.id === 'telefone' || e.target.id === 'cadTelefone') mascaraTelefone(e.target);
-});
 
+function valor(id) { return document.getElementById(id).value.trim(); }
 function mostrar(id, texto, tipo) {
   var el = document.getElementById(id);
   el.textContent = texto; el.className = 'msg ' + tipo;
 }
-function valor(id) { return document.getElementById(id).value.trim(); }
+function erroCampo(id, texto) {
+  var el = document.getElementById(id);
+  if (texto) { el.textContent = texto; el.classList.add('mostrar'); }
+  else { el.textContent = ''; el.classList.remove('mostrar'); }
+}
 
 /* Feedback imediato dos botoes: spinner, texto do que esta acontecendo,
    bloqueio de clique duplo e aviso se demorar. */
@@ -213,10 +326,207 @@ function iniciarCarregamento(btn, texto) {
   };
 }
 
+/* Etapas */
+var TOTAL_ETAPAS = 6;
+function irEtapa(n) {
+  document.querySelectorAll('.etapa').forEach(function (s) {
+    s.classList.toggle('ativa', +s.dataset.etapa === n);
+  });
+  document.getElementById('barra').style.width = Math.round(n / TOTAL_ETAPAS * 100) + '%';
+  document.getElementById('progressoTexto').textContent =
+    n === TOTAL_ETAPAS ? 'Pronto' : ('Etapa ' + n + ' de ' + TOTAL_ETAPAS + ' · leva cerca de 1 minuto');
+  document.getElementById('progresso').style.display = n === TOTAL_ETAPAS ? 'none' : 'block';
+  document.getElementById('msgVisitante').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (n === 5) montarRevisao();
+}
 
+/* Mascaras e validacoes */
+function mascaraCpf(el) { var v = el.value.replace(/\D/g,'').slice(0,11); el.value = v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'); }
+function mascaraTelefone(el) { var v = el.value.replace(/\D/g,'').slice(0,11); if (v.length <= 2) { el.value = v; return; } var ddd = '(' + v.slice(0,2) + ') '; var resto = v.slice(2); var corte = v.length > 10 ? 5 : 4; el.value = ddd + (resto.length > corte ? resto.slice(0,corte) + '-' + resto.slice(corte) : resto); }
+function cpfValido(c) {
+  c = String(c || '').replace(/\D/g, '');
+  if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  for (var t = 9; t < 11; t++) {
+    var s = 0;
+    for (var i = 0; i < t; i++) s += +c[i] * (t + 1 - i);
+    var d = (s * 10) % 11; if (d === 10) d = 0;
+    if (d !== +c[t]) return false;
+  }
+  return true;
+}
+document.addEventListener('input', function (e) {
+  if (e.target.id === 'cpf') {
+    mascaraCpf(e.target);
+    e.target.removeAttribute('aria-invalid'); erroCampo('cpfErro', '');
+  }
+  if (e.target.id === 'telefone') mascaraTelefone(e.target);
+  if (e.target.id === 'instagram') {
+    var v = e.target.value.replace(/\s+/g, '');
+    if (v && v.charAt(0) !== '@') v = '@' + v;
+    e.target.value = v;
+    erroCampo('instagramErro', '');
+  }
+  if (e.target.id === 'nome') erroCampo('nomeErro', '');
+});
+document.getElementById('cpf').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); buscar(); }
+});
+
+function orgaoAutomatico() {
+  var cargo = valor('cargo');
+  var orgao = document.getElementById('orgao');
+  if (!orgao) return;
+  var automatico = '';
+  if (/Vereador|Vereadora|Presidente da Câmara|Presidenta da Câmara/.test(cargo)) automatico = 'Câmara Municipal';
+  else if (/Prefeito|Prefeita|Vice|Secretári/.test(cargo)) automatico = 'Prefeitura Municipal';
+  else if (/Assessor Parlamentar|Assessora Parlamentar/.test(cargo)) automatico = 'Câmara dos Deputados';
+  if (automatico && (!orgao.value || orgao.dataset.auto === '1')) {
+    orgao.value = automatico; orgao.dataset.auto = '1';
+  }
+}
+function garantirOpcao(id, valorSalvo) {
+  if (!valorSalvo) return;
+  var sel = document.getElementById(id);
+  for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === valorSalvo) return;
+  var op = document.createElement('option'); op.value = valorSalvo; op.textContent = valorSalvo;
+  sel.appendChild(op);
+}
+function separarMunicipioUf(texto) {
+  var t = String(texto || '').trim();
+  var m = t.match(/^(.*?)[\/-]\s*([A-Za-z]{2})$/);
+  if (m) return { municipio: m[1].trim(), uf: m[2].toUpperCase() };
+  return { municipio: t, uf: '' };
+}
+function municipioCompleto() {
+  var m = valor('municipio'), uf = valor('uf');
+  if (m && uf) return m + '/' + uf;
+  return m || uf;
+}
+function motivoVisita() {
+  var motivo = valor('motivo');
+  if (motivo === 'Outro') return valor('motivoOutro') || 'Outro';
+  return motivo;
+}
+function motivoOutro() {
+  document.getElementById('motivoOutroBox').style.display =
+    valor('motivo') === 'Outro' ? 'block' : 'none';
+}
+function agendadaValor() {
+  var marcado = document.querySelector('input[name="agendadaOpt"]:checked');
+  return marcado ? marcado.value : 'Não';
+}
+
+/* Estado */
+var RECONHECIDO = false;
 var TEM_INSTAGRAM_SALVO = false;
+var ORIGINAIS = {};
 var SELFIE_TOKEN = '';
 var SELFIE_DATA_URL = '';
+
+function guardarOriginais() {
+  ORIGINAIS = {
+    nome: valor('nome'), cargo: valor('cargo'), partido: valor('partido'),
+    orgao: valor('orgao'), municipio: municipioCompleto(),
+    telefone: valor('telefone'), instagram: valor('instagram')
+  };
+}
+function dadosAlterados() {
+  if (!RECONHECIDO) return false;
+  var atuais = {
+    nome: valor('nome'), cargo: valor('cargo'), partido: valor('partido'),
+    orgao: valor('orgao'), municipio: municipioCompleto(),
+    telefone: valor('telefone'), instagram: valor('instagram')
+  };
+  return Object.keys(atuais).some(function (k) {
+    return atuais[k] && atuais[k] !== (ORIGINAIS[k] || '');
+  });
+}
+
+/* Etapa 1 -> 2: reconhecimento por CPF */
+function buscar() {
+  var cpfEl = document.getElementById('cpf');
+  if (!cpfValido(cpfEl.value)) {
+    cpfEl.setAttribute('aria-invalid', 'true');
+    erroCampo('cpfErro', 'Confira o CPF digitado: ele precisa ter 11 números. Se digitou certo e mesmo assim não passar, chame a recepção que a gente ajuda.');
+    cpfEl.focus();
+    return;
+  }
+  var btn = document.getElementById('btnBuscar');
+  var concluir = iniciarCarregamento(btn, 'Verificando seu CPF...');
+  if (!concluir) return;
+  google.script.run
+    .withSuccessHandler(function (r) {
+      concluir();
+      if (r.encontrado) {
+        RECONHECIDO = true;
+        document.getElementById('nome').value = r.nome || '';
+        garantirOpcao('cargo', r.cargo); garantirOpcao('partido', r.partido);
+        document.getElementById('cargo').value = r.cargo || '';
+        document.getElementById('orgao').value = r.orgao || '';
+        document.getElementById('partido').value = r.partido || '';
+        var mun = separarMunicipioUf(r.municipio);
+        document.getElementById('municipio').value = mun.municipio;
+        garantirOpcao('uf', mun.uf);
+        document.getElementById('uf').value = mun.uf;
+        document.getElementById('telefone').value = '';
+        if (r.telefoneSalvo) {
+          document.getElementById('telefone').placeholder = 'Já salvo (' + r.telefoneSalvo + ')';
+          document.getElementById('telefoneAjuda').textContent =
+            'Seu celular já está salvo (' + r.telefoneSalvo + '). Deixe em branco para manter, ou digite um novo.';
+        }
+        TEM_INSTAGRAM_SALVO = !!r.temInstagram;
+        document.getElementById('instagram').value = '';
+        if (r.instagramSalvo) {
+          document.getElementById('instagram').placeholder = 'Já salvo (' + r.instagramSalvo + ')';
+          document.getElementById('instagramAjuda').innerHTML =
+            'Seu Instagram já está salvo (' + r.instagramSalvo + '). Deixe em branco para manter, ou digite um novo.';
+        }
+        var primeiroNome = (r.nome || '').split(' ')[0];
+        if (r.jaHoje) {
+          mostrarSucesso(r, true);
+          return;
+        }
+        document.getElementById('tituloEtapa2').textContent = 'Que bom te ver de novo, ' + primeiroNome;
+        document.getElementById('subEtapa2').textContent =
+          'Encontramos seu cadastro. É só conferir se continua tudo certo, sem redigitar nada.';
+        document.getElementById('recNome').textContent = r.nome || '';
+        document.getElementById('recDados').textContent =
+          [r.cargo, r.orgao, r.partido, r.municipio,
+           r.telefoneSalvo ? 'Telefone ' + r.telefoneSalvo : '',
+           r.instagramSalvo ? 'Instagram ' + r.instagramSalvo : '']
+            .filter(Boolean).join(' · ');
+        document.getElementById('recBox').style.display = 'block';
+        guardarOriginais();
+        irEtapa(2);
+      } else {
+        RECONHECIDO = false;
+        TEM_INSTAGRAM_SALVO = false;
+        document.getElementById('tituloEtapa2').textContent = 'Primeira visita? Seja bem-vindo';
+        document.getElementById('subEtapa2').textContent =
+          'Preencha seus dados uma vez. Nas próximas visitas, é só confirmar.';
+        document.getElementById('recBox').style.display = 'none';
+        guardarOriginais();
+        irEtapa(2);
+      }
+    })
+    .withFailureHandler(function (e) {
+      concluir();
+      erroCampo('cpfErro', e.message || 'Não conseguimos verificar agora. Tente de novo em instantes.');
+    })
+    .buscarVisitantePorCpf(valor('cpf'));
+}
+
+function validarEtapa2() {
+  if (!valor('nome')) {
+    erroCampo('nomeErro', 'Falta seu nome completo para a equipe te chamar na recepção.');
+    document.getElementById('nome').focus();
+    return;
+  }
+  irEtapa(3);
+}
+
+/* Instagram */
 function normalizarInstagramTela(valorBruto) {
   var instagram = String(valorBruto || '').trim().replace(/\s+/g, '');
   if (instagram && instagram.charAt(0) !== '@') instagram = '@' + instagram;
@@ -225,31 +535,38 @@ function normalizarInstagramTela(valorBruto) {
 function instagramValidoTela(instagram) {
   return /^@[A-Za-z0-9._]{1,30}$/.test(instagram) && instagram.indexOf('..') === -1;
 }
+function semInstagram(evento) {
+  evento.preventDefault();
+  document.getElementById('instagram').value = '@naotem';
+  erroCampo('instagramErro', '');
+}
+function validarEtapa4() {
+  var instagram = normalizarInstagramTela(valor('instagram'));
+  document.getElementById('instagram').value = instagram;
+  if (!instagram && TEM_INSTAGRAM_SALVO) { irEtapa(5); return; }
+  if (!instagramValidoTela(instagram)) {
+    erroCampo('instagramErro', 'Informe seu Instagram. Se você não tiver, toque no atalho acima que a gente preenche @naotem para você.');
+    document.getElementById('instagram').focus();
+    return;
+  }
+  irEtapa(5);
+}
+function pularFoto() {
+  removerSelfie();
+  validarEtapa4();
+}
+
+/* Selfie opcional: foto tirada na etapa 4, enviada apos o check-in,
+   quando o backend emite o token da visita. */
 function atualizarBotaoSelfie() {
   var autorizado = document.getElementById('consentimentoSelfie').checked;
   var btn = document.getElementById('btnTirarSelfie');
   btn.disabled = !autorizado;
-  btn.textContent = autorizado ? 'Tirar selfie' : 'Marque a autorização para tirar a selfie';
-}
-function mostrarSelfieOpcional(resultado) {
-  SELFIE_TOKEN = resultado && resultado.selfieToken ? resultado.selfieToken : '';
-  SELFIE_DATA_URL = '';
-  var box = document.getElementById('selfieBox');
-  if (!SELFIE_TOKEN || (resultado && resultado.selfieJaRegistrada)) {
-    box.style.display = 'none'; return;
-  }
-  document.getElementById('consentimentoSelfie').checked = false;
-  document.getElementById('arquivoSelfie').value = '';
-  document.getElementById('previaSelfie').style.display = 'none';
-  document.getElementById('btnEnviarSelfie').style.display = 'none';
-  document.getElementById('btnOutraSelfie').style.display = 'none';
-  document.getElementById('btnPularSelfie').style.display = 'block';
-  atualizarBotaoSelfie();
-  box.style.display = 'block';
+  btn.textContent = autorizado ? 'Tirar foto agora' : 'Marque a autorização para tirar a selfie';
 }
 function tirarSelfie() {
   if (!document.getElementById('consentimentoSelfie').checked) {
-    mostrar('msgSelfie', 'Marque a autorização ou toque em Pular selfie. Seu check-in já está feito.', 'erro');
+    mostrar('msgSelfie', 'Marque a autorização ou pule a foto. Pular não muda nada no seu check-in.', 'erro');
     return;
   }
   document.getElementById('arquivoSelfie').click();
@@ -257,7 +574,7 @@ function tirarSelfie() {
 function prepararSelfie(evento) {
   var arquivo = evento.target.files && evento.target.files[0];
   if (!arquivo) {
-    mostrar('msgSelfie', 'Nenhuma foto foi tirada. Você pode tentar de novo ou pular; seu check-in já está feito.', 'erro');
+    mostrar('msgSelfie', 'Nenhuma foto foi tirada. Você pode tentar de novo ou pular.', 'erro');
     return;
   }
   if (!/^image\//.test(arquivo.type || '')) {
@@ -277,49 +594,54 @@ function prepararSelfie(evento) {
       SELFIE_DATA_URL = canvas.toDataURL('image/jpeg', 0.82);
       var previa = document.getElementById('previaSelfie');
       previa.src = SELFIE_DATA_URL; previa.style.display = 'block';
+      document.getElementById('selfieEstado').textContent =
+        'Foto pronta. Ela só é enviada depois que você confirmar o check-in.';
       document.getElementById('btnTirarSelfie').style.display = 'none';
-      document.getElementById('btnEnviarSelfie').style.display = 'block';
       document.getElementById('btnOutraSelfie').style.display = 'block';
-      mostrar('msgSelfie', 'Confira a foto. Só será enviada se você tocar em Enviar selfie.', 'ok');
+      document.getElementById('btnRemoverSelfie').style.display = 'block';
+      mostrar('msgSelfie', 'Confira a foto. Se não gostou, tire outra ou remova.', 'ok');
     } catch (e) {
-      mostrar('msgSelfie', 'Não consegui preparar a foto neste aparelho. Você pode pular; seu check-in já está feito.', 'erro');
+      mostrar('msgSelfie', 'Não consegui preparar a foto neste aparelho. Você pode pular sem problema.', 'erro');
     } finally { URL.revokeObjectURL(url); }
   };
   imagem.onerror = function () {
     URL.revokeObjectURL(url);
-    mostrar('msgSelfie', 'Não consegui abrir a foto. Tente outra ou pule; seu check-in já está feito.', 'erro');
+    mostrar('msgSelfie', 'Não consegui abrir a foto. Tente outra ou pule.', 'erro');
   };
   imagem.src = url;
 }
-function encerrarSelfie(mensagem) {
-  SELFIE_TOKEN = ''; SELFIE_DATA_URL = '';
+function removerSelfie() {
+  SELFIE_DATA_URL = '';
   document.getElementById('arquivoSelfie').value = '';
-  document.getElementById('selfieBox').style.display = 'none';
-  mostrar('msgVisitante', mensagem, 'ok');
+  document.getElementById('previaSelfie').style.display = 'none';
+  document.getElementById('selfieEstado').innerHTML =
+    'Nenhuma foto tirada ainda.<br>Ela fica guardada só para a equipe do gabinete e não será publicada sem uma autorização separada.';
+  document.getElementById('btnTirarSelfie').style.display = 'block';
+  document.getElementById('btnOutraSelfie').style.display = 'none';
+  document.getElementById('btnRemoverSelfie').style.display = 'none';
+  document.getElementById('msgSelfie').style.display = 'none';
 }
-function pularSelfie() {
-  encerrarSelfie('Tudo certo. Você pulou a selfie e seu check-in continua registrado.');
+function pularEnvioSelfie() {
+  SELFIE_TOKEN = ''; SELFIE_DATA_URL = '';
+  document.getElementById('selfieEnvioBox').style.display = 'none';
+  mostrar('msgVisitante', 'Tudo certo. Você não enviou a foto e seu check-in continua registrado.', 'ok');
 }
 function enviarSelfie() {
-  if (!SELFIE_TOKEN || !SELFIE_DATA_URL) {
-    mostrar('msgSelfie', 'Tire a selfie primeiro ou toque em Pular selfie.', 'erro'); return;
-  }
-  if (!document.getElementById('consentimentoSelfie').checked) {
-    mostrar('msgSelfie', 'Marque a autorização para enviar ou toque em Pular selfie.', 'erro'); return;
-  }
+  if (!SELFIE_TOKEN || !SELFIE_DATA_URL) { pularEnvioSelfie(); return; }
   var btn = document.getElementById('btnEnviarSelfie');
   var concluir = iniciarCarregamento(btn, 'Enviando selfie...');
   if (!concluir) return;
-  mostrar('msgSelfie', 'Enviando sua selfie...', 'ok');
   google.script.run
     .withSuccessHandler(function () {
       concluir('Enviar selfie');
-      encerrarSelfie('Selfie registrada. Obrigado! Seu check-in está concluído.');
+      SELFIE_TOKEN = ''; SELFIE_DATA_URL = '';
+      document.getElementById('selfieEnvioBox').style.display = 'none';
+      mostrar('msgVisitante', 'Selfie registrada. Obrigado! Seu check-in está concluído.', 'ok');
     })
     .withFailureHandler(function (e) {
       concluir('Tentar enviar de novo');
-      mostrar('msgSelfie', (e.message || 'Não foi possível enviar a selfie.') +
-        ' Seu check-in continua registrado; você pode tentar de novo ou pular.', 'erro');
+      mostrar('msgSelfieEnvio', (e.message || 'Não foi possível enviar a selfie.') +
+        ' Seu check-in continua registrado; você pode tentar de novo ou não enviar.', 'erro');
     })
     .registrarSelfieVisitante(SELFIE_TOKEN, {
       consentimentoSelfie: true,
@@ -328,116 +650,95 @@ function enviarSelfie() {
     });
 }
 
-function buscar() {
-  var btn = document.getElementById('btnBuscar');
-  var concluir = iniciarCarregamento(btn, 'Verificando...');
+/* Revisao e confirmacao */
+function linhaResumo(rotulo, valorTexto, etapaEditar) {
+  var editar = etapaEditar
+    ? ' <button class="editar" type="button" onclick="irEtapa(' + etapaEditar + ')">editar</button>'
+    : '';
+  return '<div class="item"><span class="rotulo">' + rotulo + '</span>' +
+    '<span class="valor">' + valorTexto + editar + '</span></div>';
+}
+function escaparHtml(texto) {
+  return String(texto || '').replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function instagramResumo() {
+  var instagram = normalizarInstagramTela(valor('instagram'));
+  if (instagram) return instagram;
+  return TEM_INSTAGRAM_SALVO ? 'Já salvo no cadastro' : '';
+}
+function montarRevisao() {
+  var cargoPartido = [valor('cargo'), valor('partido')].filter(Boolean).join(' · ');
+  document.getElementById('resumoRevisao').innerHTML =
+    linhaResumo('Nome', escaparHtml(valor('nome')), 2) +
+    (cargoPartido ? linhaResumo('Cargo', escaparHtml(cargoPartido), 2) : '') +
+    (municipioCompleto() ? linhaResumo('Município', escaparHtml(municipioCompleto()), 2) : '') +
+    linhaResumo('Visita', agendadaValor() === 'Sim' ? 'Com agendamento' : 'Sem agendamento', 3) +
+    (motivoVisita() ? linhaResumo('Motivo', escaparHtml(motivoVisita()), 3) : '') +
+    linhaResumo('Declaração',
+      document.getElementById('declaracao').checked ? 'Pedida' : 'Não pedida', 3) +
+    linhaResumo('Instagram', escaparHtml(instagramResumo()), 4) +
+    linhaResumo('Foto', SELFIE_DATA_URL ? 'Pronta para enviar' : 'Sem foto', 4);
+}
+function confirmar(btn) {
+  erroCampo('confirmarErro', '');
+  var instagramInformado = normalizarInstagramTela(valor('instagram'));
+  if (!instagramInformado && !TEM_INSTAGRAM_SALVO) {
+    irEtapa(4); validarEtapa4(); return;
+  }
+  if (instagramInformado && !instagramValidoTela(instagramInformado)) {
+    irEtapa(4); validarEtapa4(); return;
+  }
+  var concluir = iniciarCarregamento(btn, 'Registrando sua visita...');
   if (!concluir) return;
-  mostrar('msgVisitante', 'Verificando seu CPF...', 'ok');
   google.script.run
     .withSuccessHandler(function (r) {
       concluir();
-      if (r.encontrado) {
-        document.getElementById('nome').value = r.nome || '';
-        garantirOpcao('cargo', r.cargo); garantirOpcao('partido', r.partido);
-        document.getElementById('cargo').value = r.cargo || '';
-        document.getElementById('orgao').value = r.orgao || '';
-        document.getElementById('partido').value = r.partido || '';
-        document.getElementById('municipio').value = r.municipio || '';
-        if (r.jaHoje) {
-          mostrar('msgVisitante', 'Seu check-in de hoje já está registrado, ' +
-            (r.nome || '').split(' ')[0] + '. Seja bem-vindo(a) ao gabinete!', 'ok');
-          return;
-        }
-        document.getElementById('recNome').textContent = 'Olá, ' + (r.nome || '');
-        document.getElementById('recDados').textContent =
-          [r.cargo, r.orgao, r.partido, r.municipio,
-           r.telefoneSalvo ? 'Telefone ' + r.telefoneSalvo : '',
-           r.instagramSalvo ? 'Instagram ' + r.instagramSalvo : '']
-            .filter(Boolean).join(' · ');
-        if (r.telefoneSalvo) document.getElementById('telefone').placeholder =
-          'Já salvo (' + r.telefoneSalvo + '), deixe em branco para manter';
-        if (r.instagramSalvo) document.getElementById('instagram').placeholder =
-          'Já salvo (' + r.instagramSalvo + '), deixe em branco para manter';
-        TEM_INSTAGRAM_SALVO = !!r.temInstagram;
-        document.getElementById('instagramRecBox').style.display = TEM_INSTAGRAM_SALVO ? 'none' : 'block';
-        document.getElementById('reconhecido').style.display = 'block';
-        mostrar('msgVisitante', 'Que bom te ver de novo! É só confirmar o check-in.', 'ok');
-      } else {
-        TEM_INSTAGRAM_SALVO = false;
-        document.getElementById('formulario').style.display = 'block';
-        mostrar('msgVisitante', 'Primeira visita? Preencha seus dados para concluir o check-in.', 'ok');
-      }
+      mostrarSucesso(r, false);
     })
     .withFailureHandler(function (e) {
-      concluir(); mostrar('msgVisitante', e.message, 'erro');
-    })
-    .buscarVisitantePorCpf(valor('cpf'));
-}
-
-function garantirOpcao(id, valorSalvo) {
-  if (!valorSalvo) return;
-  var sel = document.getElementById(id);
-  for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === valorSalvo) return;
-  var op = document.createElement('option'); op.value = valorSalvo; op.textContent = valorSalvo;
-  sel.appendChild(op);
-}
-var ATUALIZANDO = false;
-function atualizarDados() {
-  ATUALIZANDO = true;
-  document.getElementById('reconhecido').style.display = 'none';
-  document.getElementById('formulario').style.display = 'block';
-}
-
-function confirmar(btnClicado) {
-  var btn = btnClicado || document.getElementById('btnCheckin');
-  var btnOutro = document.getElementById(btn.id === 'btnCheckin' ? 'btnConfirmarRec' : 'btnCheckin');
-  var concluir = iniciarCarregamento(btn, 'Registrando check-in...');
-  if (!concluir) return;
-  if (btnOutro) btnOutro.disabled = true;
-  mostrar('msgVisitante', 'Registrando seu check-in...', 'ok');
-  var rec = document.getElementById('reconhecido').style.display === 'block';
-  var agendada = rec ? valor('agendadaRec') : valor('agendada');
-  var declaracao = document.getElementById(rec ? 'declaracaoRec' : 'declaracao').checked;
-  var instagramInformado = normalizarInstagramTela(rec && !ATUALIZANDO ? valor('instagramRec') : valor('instagram'));
-  if ((!rec || ATUALIZANDO || !TEM_INSTAGRAM_SALVO) && !instagramValidoTela(instagramInformado)) {
-    concluir(); if (btnOutro) btnOutro.disabled = false;
-    mostrar('msgVisitante', 'Informe seu Instagram. Se você não tiver Instagram, preencha @naotem.', 'erro');
-    document.getElementById(rec && !ATUALIZANDO ? 'instagramRec' : 'instagram').focus();
-    return;
-  }
-  google.script.run
-    .withSuccessHandler(function (r) {
-      concluir(); if (btnOutro) btnOutro.disabled = false;
-      var primeiroNome = (r.nome || '').split(' ')[0];
-      var cargoVis = (valor('cargo') || '').toLowerCase();
-      var feminino = /^(vereadora|prefeita|vice-prefeita|secretária|assessora|diretora|servidora|presidenta)/.test(cargoVis);
-      var boasVindas = (feminino ? 'Bem-vinda' : 'Bem-vindo') +
-        (cargoVis && cargoVis !== 'outro' ? ', ' + cargoVis + ' ' + primeiroNome : ', ' + primeiroNome) + '!';
-      var hora = new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
-      document.getElementById('sucessoTitulo').textContent = r.jaRegistradoHoje
-        ? 'Você já fez check-in hoje, ' + primeiroNome
-        : boasVindas;
-      document.getElementById('sucessoTexto').textContent = r.jaRegistradoHoje
-        ? 'Seu registro de hoje já está feito. Pode aguardar que já te chamam.'
-        : 'Seu check-in foi feito às ' + hora + '. Pode aguardar que já te chamam.';
-      document.getElementById('sucesso').style.display = 'block';
-      document.getElementById('msgVisitante').style.display = 'none';
-      document.getElementById('formulario').style.display = 'none';
-      document.getElementById('reconhecido').style.display = 'none';
-      document.getElementById('btnBuscar').style.display = 'none';
-      mostrarSelfieOpcional(r);
-    })
-    .withFailureHandler(function (e) {
-      concluir(); if (btnOutro) btnOutro.disabled = false;
-      mostrar('msgVisitante', e.message, 'erro');
+      concluir();
+      erroCampo('confirmarErro',
+        (e.message || 'Não conseguimos registrar agora.') + ' Confira os dados e tente de novo.');
     })
     .registrarCheckin({ cpf: valor('cpf'), nome: valor('nome'), cargo: valor('cargo'),
-      partido: valor('partido'), orgao: valor('orgao'), municipio: valor('municipio'),
+      partido: valor('partido'), orgao: valor('orgao'), municipio: municipioCompleto(),
       instagram: instagramInformado, telefone: valor('telefone'),
-      agendada: agendada, declaracao: declaracao, atualizar: ATUALIZANDO });
+      pauta: motivoVisita(),
+      agendada: agendadaValor(),
+      declaracao: document.getElementById('declaracao').checked,
+      atualizar: dadosAlterados() });
 }
-
-
+function mostrarSucesso(r, jaHoje) {
+  var primeiroNome = ((r && r.nome) || valor('nome') || '').split(' ')[0];
+  var cargoVis = (valor('cargo') || '').toLowerCase();
+  var feminino = /^(vereadora|prefeita|vice-prefeita|secretária|assessora|diretora|servidora|presidenta)/.test(cargoVis);
+  var hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  var jaRegistrado = jaHoje || (r && r.jaRegistradoHoje);
+  document.getElementById('sucessoTitulo').textContent = jaRegistrado
+    ? 'Você já fez check-in hoje' + (primeiroNome ? ', ' + primeiroNome : '')
+    : 'Check-in confirmado' + (primeiroNome ? ', ' + primeiroNome : '');
+  document.getElementById('sucessoTexto').textContent = jaRegistrado
+    ? 'Seu registro de hoje já está feito e a equipe já foi avisada. Pode aguardar que já te chamam.'
+    : 'Sua chegada foi registrada às ' + hora + ' e a equipe já foi avisada.' +
+      (cargoVis && cargoVis !== 'outro'
+        ? ' ' + (feminino ? 'Bem-vinda' : 'Bem-vindo') + ', ' + cargoVis + ' ' + primeiroNome + '!'
+        : '');
+  var declaracaoPedida = document.getElementById('declaracao').checked;
+  document.getElementById('resumoSucesso').innerHTML =
+    linhaResumo('Visitante', escaparHtml((r && r.nome) || valor('nome'))) +
+    linhaResumo('Visita', jaRegistrado ? 'Hoje, já registrada'
+      : (agendadaValor() === 'Sim' ? 'Hoje, com agendamento' : 'Hoje, sem agendamento')) +
+    linhaResumo('Declaração', declaracaoPedida
+      ? 'Pedida, a equipe prepara' : 'Não pedida');
+  SELFIE_TOKEN = (r && r.selfieToken) ? r.selfieToken : '';
+  var podeEnviarFoto = SELFIE_TOKEN && SELFIE_DATA_URL &&
+    document.getElementById('consentimentoSelfie').checked &&
+    !(r && r.selfieJaRegistrada);
+  document.getElementById('selfieEnvioBox').style.display = podeEnviarFoto ? 'block' : 'none';
+  irEtapa(6);
+}
 </script>
 </body>
 </html>
