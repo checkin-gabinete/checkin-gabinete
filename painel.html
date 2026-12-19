@@ -291,18 +291,44 @@ function abrirPessoa(idPessoa, btnClicado) {
         : '<p>Nenhuma declaração emitida para este visitante.</p>';
       if (r.visitas.length) {
         var visitaAtual = r.visitas[0];
+        var hojeDecl = new Date();
+        var mesesDecl = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+        var dataDecl = 'Brasília/DF, ' + hojeDecl.getDate() + ' de ' +
+          mesesDecl[hojeDecl.getMonth()].charAt(0).toUpperCase() + mesesDecl[hojeDecl.getMonth()].slice(1) +
+          ' de ' + hojeDecl.getFullYear() + '.';
+        var nomeAssinatura = '';
+        try { nomeAssinatura = (JSON.parse(sessionStorage.getItem('checkinGabineteSessao') || '{}').nome) || ''; } catch (e) {}
+        if (!nomeAssinatura) nomeAssinatura = String((document.getElementById('olaAssessor') || {}).textContent || '').replace(/^Olá,\s*/, '');
         html += '<h2>Nova declaração</h2><div class="item declaracao-unica">' +
-          '<small>Os dados do visitante já preencheram o formulário. Confira, ajuste se precisar e gere a declaração.</small>' +
-          '<label for="declVisita">Visita</label><select id="declVisita" onchange="trocarVisitaDeclaracao()">' +
+          '<small>Estes são todos os campos que vão para a declaração, já preenchidos com as informações do visitante. Confira se está tudo certo, altere o que precisar e gere logo abaixo.</small>' +
+          '<label for="declVisita">Visita (data e hora do check-in)</label><select id="declVisita" onchange="trocarVisitaDeclaracao()">' +
           r.visitas.map(function (v, i) {
             return '<option value="' + (Number(v.idVisita) || 0) + '"' + (i === 0 ? ' selected' : '') + '>' +
               escHtml(v.data) + (v.declaracao && v.declaracao.numero
                 ? ' · declaração nº ' + escHtml(v.declaracao.numero) + '/' + escHtml(v.declaracao.ano) + ' já emitida'
                 : '') + '</option>';
           }).join('') + '</select>' +
-          '<label for="destNova">Destinatária da declaração</label>' +
+          '<label for="declData">Data da declaração</label>' +
+          '<input id="declData" value="' + escHtml(dataDecl) + '" readonly>' +
+          '<label for="destNova">Destinatária (comprovação junto à)</label>' +
           '<input id="destNova" value="' + escHtml(visitaAtual.destinataria) + '">' +
-          '<button id="btnDeclNova" onclick="declaracaoNova()">Gerar declaração</button></div>';
+          '<label for="declGabinete">Gabinete visitado</label>' +
+          '<input id="declGabinete" value="Câmara dos Deputados · Gabinete do Deputado Sanderson – PL/RS (Ubiratan Sanderson)" readonly>' +
+          '<label for="declArtigo">Artigo do visitante (o/a)</label>' +
+          '<select id="declArtigo"><option value="o"' + (visitaAtual.artigo === 'a' ? '' : ' selected') + '>o</option>' +
+          '<option value="a"' + (visitaAtual.artigo === 'a' ? ' selected' : '') + '>a</option></select>' +
+          '<label for="declCargo">Cargo ou função do visitante</label>' +
+          '<input id="declCargo" value="' + escHtml(p.cargo) + '">' +
+          '<label for="declNome">Nome do visitante</label>' +
+          '<input id="declNome" value="' + escHtml(p.nome) + '">' +
+          '<label for="declMunicipio">Município/UF do visitante</label>' +
+          '<input id="declMunicipio" value="' + escHtml(p.municipio) + '" onchange="atualizarTextoDeclaracao()">' +
+          '<label for="declTexto">Texto complementar da declaração</label>' +
+          '<textarea id="declTexto" rows="4">' + escHtml(textoPadraoDeclaracao(p.municipio)) + '</textarea>' +
+          '<label for="declAssinatura">Assinatura (assessor que gera)</label>' +
+          '<input id="declAssinatura" value="' + escHtml(nomeAssinatura || 'Assessor logado') + '" readonly>' +
+          '<small>Número da declaração é gerado automaticamente na emissão. Nome, cargo e município alterados aqui também atualizam o cadastro do visitante.</small>' +
+          '<button id="btnDeclNova" onclick="declaracaoNova(' + (Number(p.id) || 0) + ')">Gerar declaração</button></div>';
       }
       html += '<h2>Cadastro</h2><div class="item">' +
         '<label>Nome completo</label><input id="cadNome" value="' + escHtml(p.nome) + '">' +
@@ -331,6 +357,8 @@ function abrirPessoa(idPessoa, btnClicado) {
             '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ', this)">Salvar pauta</button>' + '</div>';
         }).join('') : '<p>Sem visitas registradas.</p>';
       document.getElementById('detalhe').innerHTML = html;
+      var campoTextoDecl = document.getElementById('declTexto');
+      if (campoTextoDecl) TEXTO_DECL_ANTERIOR = campoTextoDecl.value;
       document.getElementById('detalhe').scrollIntoView({ behavior: 'smooth' });
     })
     .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
@@ -412,15 +440,65 @@ function salvarPauta(idVisita, btnClicado) {
 }
 
 
+function tituloBonitoDecl(texto) {
+  return String(texto || '').trim().toLowerCase().split(/\s+/).map(function (palavra) {
+    if (/^(df|rs|pl|pt|psdb|mdb|pp|uniao|união)$/.test(palavra)) return palavra.toUpperCase();
+    if (/^(de|da|do|das|dos|e)$/.test(palavra)) return palavra;
+    return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+  }).join(' ').replace(/\s+-\s+/g, ' - ');
+}
+function interesseTerritorialDecl(municipio) {
+  var bruto = String(municipio || '').trim();
+  var norm = bruto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  if (!norm) return 'da comunidade';
+  if (['df','distrito federal','brasilia','brasilia/df','brasilia - df','brasilia df'].indexOf(norm) >= 0) return 'do Distrito Federal';
+  return 'do município de ' + tituloBonitoDecl(bruto).replace(/\/([a-z]{2})$/i, function (m, uf) { return '/' + uf.toUpperCase(); });
+}
+function textoPadraoDeclaracao(municipio) {
+  return 'Na oportunidade, apresentou demandas de interesse ' + interesseTerritorialDecl(municipio) +
+    ' solicitando a articulação do deputado para assegurar os recursos necessários para efetivá-las.';
+}
+var TEXTO_DECL_ANTERIOR = '';
+function atualizarTextoDeclaracao() {
+  var campo = document.getElementById('declTexto');
+  if (!campo) return;
+  var novo = textoPadraoDeclaracao(valor('declMunicipio'));
+  if (!campo.value.trim() || campo.value === TEXTO_DECL_ANTERIOR) campo.value = novo;
+  TEXTO_DECL_ANTERIOR = novo;
+}
+
 function trocarVisitaDeclaracao() {
   var id = Number(document.getElementById('declVisita').value) || 0;
   var v = VISITAS_DETALHE.filter(function (x) { return Number(x.idVisita) === id; })[0];
-  if (v) document.getElementById('destNova').value = v.destinataria || '';
+  if (!v) return;
+  document.getElementById('destNova').value = v.destinataria || '';
+  var art = document.getElementById('declArtigo');
+  if (art) art.value = v.artigo === 'a' ? 'a' : 'o';
 }
 
-function declaracaoNova() {
+function declaracaoNova(idPessoa) {
   var id = Number(document.getElementById('declVisita').value) || 0;
-  declaracao(id, 'btnDeclNova', 'destNova');
+  // Nome, cargo e municipio editados no formulario valem para o PDF:
+  // salva no cadastro do visitante antes de gerar (backend le de la).
+  var dados = { nome: valor('declNome'), cargo: valor('declCargo'),
+    orgao: valor('cadOrgao'), partido: valor('cadPartido'),
+    municipio: valor('declMunicipio'), instagram: valor('cadInstagram'),
+    telefone: valor('cadTelefone') };
+  if (!dados.nome) { mostrar('msgPainel', 'Confira o nome do visitante antes de gerar.', 'erro'); return; }
+  var concluirSalvar = iniciarCarregamento(document.getElementById('btnDeclNova'), 'Conferindo campos...');
+  if (!concluirSalvar) return;
+  mostrar('msgPainel', 'Salvando os campos conferidos...', 'ok');
+  google.script.run
+    .withSuccessHandler(function () {
+      concluirSalvar('Gerar declaração');
+      ['cadNome','cadCargo','cadMunicipio'].forEach(function (cid, i) {
+        var el = document.getElementById(cid);
+        if (el) el.value = [dados.nome, dados.cargo, dados.municipio][i];
+      });
+      declaracao(id, 'btnDeclNova', 'destNova');
+    })
+    .withFailureHandler(function (e) { concluirSalvar('Gerar declaração'); mostrar('msgPainel', e.message, 'erro'); })
+    .painelSalvarPessoa(idPessoa, dados, TOKEN);
 }
 
 function declaracao(idVisita, btnId, destId) {
@@ -465,7 +543,7 @@ function declaracao(idVisita, btnId, destId) {
       concluir('Gerar declaração');
       mostrar('msgPainel', e.message, 'erro');
     })
-    .gerarDeclaracao(idVisita, valor(destId || ('dest' + idVisita)), '', '', TOKEN);
+    .gerarDeclaracao(idVisita, valor(destId || ('dest' + idVisita)), valor('declArtigo'), valor('declTexto'), TOKEN);
 }
 
 
