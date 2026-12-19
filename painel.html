@@ -58,50 +58,106 @@
 
 <div id="modoPainel">
 <div class="cartao">
-  <div id="loginPainel">
+  <div id="loginPainel" class="login-estreito">
+    <h2 class="titulo-tela">Painel da equipe</h2>
+    <p class="sub-tela">Entre com o e-mail autorizado e o PIN do painel.</p>
     <label>E-mail autorizado</label><input id="emailPainel" type="email">
     <label>PIN do painel</label><input id="pinPainel" inputmode="numeric" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
     <button id="btnEntrarPainel" class="secundario" onclick="entrarPainel()">Entrar no painel</button>
+    <p class="ajuda">Esqueceu o PIN? Fale com a administração do gabinete. Nunca compartilhe seu PIN: a declaração sai assinada por quem está logado.</p>
   </div>
   <div class="msg" id="msgPainel"></div>
   <div id="painelConteudo" style="display:none">
-<p style="text-align:right"><button class="secundario" onclick="sairPainel()">Sair</button></p>
-  <h2 id="olaAssessor"></h2>
-  <div id="avisoDeclaracao"></div>
-  <div class="resumo">
-    <div><b id="totalPessoas">-</b>Pessoas</div>
-    <div><b id="totalVisitas">-</b>Visitas</div>
-    <div><b id="totalHoje">-</b>Hoje</div>
-  </div>
-  <h2>Visitas de hoje</h2>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-    <button class="secundario" onclick="filtrarHoje('todas')">Todas</button>
-    <button class="secundario" onclick="filtrarHoje('declaracao')">Pediu declaração</button>
-    <button class="secundario" onclick="filtrarHoje('agendada')">Agendadas</button>
-  </div>
-  <div id="visitasHoje"></div>
-  <h2>Buscar pessoa</h2>
-  <input id="termo" placeholder="Nome, CPF, município/UF, partido ou órgão" oninput="buscarDigitando()">
-<div class="form-text">Digite pelo menos 3 letras do nome ou 3 números do CPF. O CPF é usado só para localizar o cadastro e é exibido de forma mascarada.</div>
-  <button class="secundario" id="btnBuscarPessoas" onclick="buscarPessoas(this)">Buscar</button>
-  <div id="resultados"></div>
-  <div id="detalhe"></div>
+    <div class="nav-painel">
+      <div class="nav-linha">
+        <div class="nav-quem"><b id="olaAssessor"></b><span id="navAssinatura"></span></div>
+        <button type="button" class="claro nav-sair" onclick="sairPainel()">Sair</button>
+      </div>
+      <nav class="nav-abas" aria-label="Telas do painel">
+        <button type="button" class="nav-aba-painel ativa" data-tela="hoje" onclick="mostrarTelaPainel('hoje')">Hoje<span class="conta" id="contaHoje"></span></button>
+        <button type="button" class="nav-aba-painel" data-tela="buscar" onclick="mostrarTelaPainel('buscar')">Buscar pessoa</button>
+        <button type="button" class="nav-aba-painel" data-tela="relatorio" onclick="mostrarTelaPainel('relatorio')">Relatório do mês</button>
+        <button type="button" class="nav-aba-painel" id="btnAdministracao" data-tela="administracao" style="display:none" onclick="mostrarTelaPainel('administracao')">Administração</button>
+      </nav>
+    </div>
 
-  <h2>Relatório do mês</h2>       <button class="secundario" id="btnRelatorio" onclick="carregarRelatorio(this)">Ver relatório</button>       <div id="relatorio"></div>       <button id="btnAdministracao" class="secundario" style="display:none" onclick="abrirAdministracao()">Administração</button>     </div>     <div id="telaAdministracao" style="display:none">       <button class="secundario" onclick="voltarPainel()">Voltar ao painel</button>       <h2>Administração</h2>       <div id="secaoEquipe" style="display:none">
-  <div id="relatorio"></div>
-    <h2>Equipe do painel</h2>
-  <div id="equipeLista"></div>
-  <div class="item">
-    <b>Cadastrar assessor</b>
-    <label>Nome completo</label><input id="eqNome">
-    <label>E-mail</label><input id="eqEmail" type="email">
-    <label>Cargo</label><select id="eqCargo"><option>Assessor Parlamentar</option><option>Assessora Parlamentar</option><option>Secretária Parlamentar</option><option>Secretário Parlamentar</option><option>Chefe de Gabinete</option><option>Assessora de Orçamento</option><option>Assessor de Orçamento</option></select>
-    <label>Nome de assinatura (opcional)</label><input id="eqAssinatura">
-    <button class="secundario" id="btnCadastrarAssessor" onclick="cadastrarAssessor()">Cadastrar e validar login</button>
-    <small>O PIN é gerado e o login é testado antes de você avisar a pessoa.</small>
-  </div>
-  </div>
-   
+    <section class="tela-painel ativa" id="tela-hoje">
+      <div id="avisoDeclaracao"></div>
+      <div class="numeros">
+        <div class="numero"><b id="totalPessoas">-</b><span>Pessoas</span></div>
+        <div class="numero"><b id="totalVisitas">-</b><span>Visitas</span></div>
+        <div class="numero"><b id="totalHoje">-</b><span>Hoje</span></div>
+      </div>
+      <div class="v-cartao secao-painel">
+        <div class="cabecalho-secao">
+          <div><h2 class="titulo-tela">Visitas de hoje</h2>
+          <p class="sub-tela">Em ordem de chegada. Abra o visitante para ver histórico, selfie e declaração.</p></div>
+          <div class="espaco"></div>
+          <div class="chips" role="group" aria-label="Filtrar visitas de hoje">
+            <button type="button" class="chip ativo" data-filtro="todas" onclick="filtrarHoje('todas', this)">Todas</button>
+            <button type="button" class="chip" data-filtro="declaracao" onclick="filtrarHoje('declaracao', this)">Pediu declaração</button>
+            <button type="button" class="chip" data-filtro="agendada" onclick="filtrarHoje('agendada', this)">Agendadas</button>
+            <button type="button" class="chip" data-filtro="selfie" onclick="filtrarHoje('selfie', this)">Com selfie</button>
+            <button type="button" class="chip" data-filtro="instagram" onclick="filtrarHoje('instagram', this)">Com Instagram</button>
+          </div>
+        </div>
+        <div id="visitasHoje"></div>
+      </div>
+    </section>
+
+    <section class="tela-painel" id="tela-buscar">
+      <div class="v-cartao secao-painel">
+        <h2 class="titulo-tela">Buscar pessoa</h2>
+        <p class="sub-tela">Encontre qualquer visitante já cadastrado para ver o histórico e gerar declaração.</p>
+        <div class="busca-grande">
+          <input id="termo" placeholder="Nome, CPF, município/UF, partido ou órgão" oninput="buscarDigitando()">
+          <button type="button" class="secundario" id="btnBuscarPessoas" onclick="buscarPessoas(this)">Buscar</button>
+        </div>
+        <p class="ajuda">Digite pelo menos 3 letras do nome ou 3 números do CPF. A busca acontece enquanto você digita. O CPF é usado só para localizar o cadastro e aparece mascarado.</p>
+        <div id="resultados"></div>
+      </div>
+    </section>
+
+    <section class="tela-painel" id="tela-visitante">
+      <div id="detalhe"></div>
+    </section>
+
+    <section class="tela-painel" id="tela-relatorio">
+      <div class="v-cartao secao-painel">
+        <div class="cabecalho-secao">
+          <div><h2 class="titulo-tela">Relatório do mês</h2>
+          <p class="sub-tela">Visitas, declarações e recortes do mês atual.</p></div>
+          <div class="espaco"></div>
+          <button type="button" class="secundario btn-auto" id="btnRelatorio" onclick="carregarRelatorio(this)">Atualizar relatório</button>
+        </div>
+        <div id="relatorio"><p class="ajuda">Carregando o relatório...</p></div>
+      </div>
+    </section>
+
+    <section class="tela-painel" id="tela-administracao">
+      <div class="v-cartao secao-painel">
+        <h2 class="titulo-tela">Administração</h2>
+        <p class="sub-tela">Equipe com acesso ao painel. Só administradores veem esta tela.</p>
+      </div>
+      <div id="secaoEquipe" style="display:none">
+        <div class="grade-2">
+          <div class="v-cartao secao-painel">
+            <h3>Equipe do painel</h3>
+            <div id="equipeLista"></div>
+          </div>
+          <div class="v-cartao secao-painel">
+            <h3>Cadastrar assessor</h3>
+            <p class="ajuda">O PIN é gerado e o login é testado antes de você avisar a pessoa.</p>
+            <label>Nome completo</label><input id="eqNome">
+            <label>E-mail</label><input id="eqEmail" type="email">
+            <label>Cargo</label><select id="eqCargo"><option>Assessor Parlamentar</option><option>Assessora Parlamentar</option><option>Secretária Parlamentar</option><option>Secretário Parlamentar</option><option>Chefe de Gabinete</option><option>Assessora de Orçamento</option><option>Assessor de Orçamento</option></select>
+            <label>Nome de assinatura (opcional)</label><input id="eqAssinatura">
+            <button type="button" class="secundario" id="btnCadastrarAssessor" onclick="cadastrarAssessor()">Cadastrar e validar login</button>
+            <p class="ajuda">A assinatura da declaração é travada pelo login: quem emite é quem assina.</p>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
   </div>
 </div>
@@ -178,6 +234,29 @@ function iniciarCarregamento(btn, texto) {
 
 
 var TOKEN = '';
+var ADMIN_PAINEL = false;
+function mostrarTelaPainel(nome) {
+  var telas = document.querySelectorAll('.tela-painel');
+  for (var i = 0; i < telas.length; i++) telas[i].classList.toggle('ativa', telas[i].id === 'tela-' + nome);
+  var abas = document.querySelectorAll('.nav-aba-painel');
+  for (var j = 0; j < abas.length; j++) abas[j].classList.toggle('ativa', abas[j].getAttribute('data-tela') === nome);
+  document.body.classList.toggle('visitante-aberto', nome === 'visitante');
+  if (nome === 'relatorio' && !document.getElementById('relatorio').dataset.carregado) carregarRelatorio();
+  if (nome === 'administracao' && ADMIN_PAINEL) carregarEquipe();
+  window.scrollTo(0, 0);
+}
+function instagramPainel(valorInsta) {
+  var handle = String(valorInsta || '').trim().replace(/^@/, '');
+  if (!handle || handle.toLowerCase() === 'naotem') return '';
+  return '<a href="https://www.instagram.com/' + escHtml(handle) + '" target="_blank" rel="noopener">@' + escHtml(handle) + '</a>';
+}
+function mascaraCpfPainel(p) {
+  var bruto = String((p && (p.cpfMascarado || p.cpf)) || '').trim();
+  if (!bruto) return '';
+  if (bruto.indexOf('*') >= 0) return bruto;
+  var d = bruto.replace(/\D/g, '');
+  return d.length === 11 ? '***.' + d.slice(3, 6) + '.' + d.slice(6, 9) + '-**' : 'CPF mascarado';
+}
 function entrarPainel() {
   var email = valor('emailPainel'), pin = valor('pinPainel'), btn = document.getElementById('btnEntrarPainel');
   if (btn && btn.disabled) return;
@@ -187,23 +266,33 @@ function entrarPainel() {
   if (!concluir) return;
   mostrar('msgPainel', 'Verificando seu acesso...', 'ok');
   var timer = setTimeout(function() { if (encerrado) return; encerrado = true; concluir(); mostrar('msgPainel', 'O sistema demorou para responder. Tente de novo.', 'erro'); }, 20000);
-  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
+  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : 'Olá'; document.getElementById('navAssinatura').textContent = (r.papel ? r.papel + ' · ' : '') + 'assinando como ' + (r.nome || 'assessor logado'); ADMIN_PAINEL = !!r.admin; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; document.body.classList.add('painel-aberto'); mostrarTelaPainel('hoje'); mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
 }
 var VISITAS_HOJE = [];
 var VISITAS_DETALHE = [];
 function renderVisitasHoje(lista) {
   document.getElementById('visitasHoje').innerHTML = lista.length
-    ? lista.map(function (v) {
-        return '<div class="item"><b>' + escHtml(v.nome) + '</b><small>' + escHtml(v.hora) +
-          (v.agendada ? ' · Agendada: ' + escHtml(v.agendada) : '') + (v.declaracao === 'Sim' ? ' · <b>Pediu declaração</b>' : '') +
-          (v.temSelfie ? ' · <b>Com selfie</b>' : ' · Sem selfie') + '</small>' +
-          '<button onclick="abrirPessoa(' + (Number(v.idPessoa) || 0) + ', this)">Abrir cadastro</button></div>';
-      }).join('')
-    : '<p>Nenhuma visita nesse filtro.</p>';
+    ? '<ul class="lista">' + lista.map(function (v) {
+        var insta = instagramPainel(v.instagram);
+        var selos = (v.declaracao === 'Sim' ? '<span class="selo ouro">Pediu declaração</span>' : '') +
+          (v.agendada === 'Sim' ? '<span class="selo azul">Agendada</span>' : '') +
+          (v.temSelfie ? '<span class="selo verde">Com selfie</span>' : '<span class="selo cinza">Sem selfie</span>');
+        var detalhe = [v.cargo, v.orgao, v.municipio].filter(Boolean).map(escHtml).join(' · ');
+        return '<li class="linha-pessoa"><div class="avatar">' + escHtml(iniciaisVisitante(v.nome)) + '</div>' +
+          '<div class="quem"><b>' + escHtml(v.nome) + '</b>' + selos +
+          (detalhe || insta ? '<small>' + detalhe + (detalhe && insta ? ' · ' : '') + insta + '</small>' : '') +
+          '</div>' + (v.hora ? '<span class="hora">' + escHtml(v.hora) + '</span>' : '') +
+          '<button type="button" class="secundario" onclick="abrirPessoa(' + (Number(v.idPessoa) || 0) + ', this)">Abrir visitante</button></li>';
+      }).join('') + '</ul>'
+    : '<p class="ajuda">Nenhuma visita nesse filtro.</p>';
 }
-function filtrarHoje(filtro) {
+function filtrarHoje(filtro, btn) {
+  var chips = document.querySelectorAll('.chip[data-filtro]');
+  for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('ativo', chips[i].getAttribute('data-filtro') === filtro);
   if (filtro === 'declaracao') renderVisitasHoje(VISITAS_HOJE.filter(function(v){ return v.declaracao === 'Sim'; }));
   else if (filtro === 'agendada') renderVisitasHoje(VISITAS_HOJE.filter(function(v){ return v.agendada === 'Sim'; }));
+  else if (filtro === 'selfie') renderVisitasHoje(VISITAS_HOJE.filter(function(v){ return !!v.temSelfie; }));
+  else if (filtro === 'instagram') renderVisitasHoje(VISITAS_HOJE.filter(function(v){ return !!instagramPainel(v.instagram); }));
   else renderVisitasHoje(VISITAS_HOJE);
 }
 function carregarPainel() {
@@ -211,11 +300,13 @@ function carregarPainel() {
     .withSuccessHandler(function (r) {
       document.getElementById('totalPessoas').textContent = r.totalPessoas;
       document.getElementById('totalVisitas').textContent = r.totalVisitas;
-      document.getElementById('totalHoje').textContent = r.visitasHoje.length;
+      document.getElementById('totalHoje').textContent = r.visitasHoje.length; document.getElementById('contaHoje').textContent = r.visitasHoje.length;
       VISITAS_HOJE = r.visitasHoje;
       var pediram = VISITAS_HOJE.filter(function(v){ return v.declaracao === 'Sim'; }).length;
       document.getElementById('avisoDeclaracao').innerHTML = pediram
-        ? '<div class="item" style="background:#fff8e1;border-color:#e3c878"><b>' + pediram + ' pessoa(s) pediram declaração hoje.</b><small>Confira em Visitas de hoje, filtro Pediu declaração.</small></div>'
+        ? '<div class="alerta"><b>' + pediram + (pediram === 1 ? ' pessoa pediu' : ' pessoas pediram') + ' declaração hoje.</b>' +
+          '<span>Confira na lista abaixo e gere pela página de cada visitante.</span>' +
+          '<button type="button" onclick="filtrarHoje(\'declaracao\')">Ver quem pediu</button></div>'
         : '';
       renderVisitasHoje(VISITAS_HOJE);
     })
@@ -237,13 +328,21 @@ function buscarPessoas(btnClicado) {
     .withSuccessHandler(function (lista) {
       concluir();
       document.getElementById('resultados').innerHTML = lista.length
-        ? lista.map(function (p) {
-            return '<div class="item"><b>' + escHtml(p.nome) + '</b><small>' +
-              escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) + '</small>' +
-              '<small>' + escHtml([p.instagram, p.telefone].filter(Boolean).join(' · ')) + '</small>' +
-              '<button onclick="abrirPessoa(' + (Number(p.id) || 0) + ', this)">Histórico e declaração</button></div>';
-          }).join('')
-        : '<p>Ninguém encontrado.</p>';
+        ? '<ul class="lista">' + lista.map(function (p) {
+            var insta = instagramPainel(p.instagram);
+            var cpf = mascaraCpfPainel(p);
+            var total = Number(p.totalVisitas || p.visitas || 0);
+            return '<li class="linha-pessoa"><div class="avatar">' + escHtml(iniciaisVisitante(p.nome)) + '</div>' +
+              '<div class="quem"><b>' + escHtml(p.nome) + '</b>' +
+              (p.visitouHoje ? '<span class="selo verde">Visitou hoje</span>' : '') +
+              '<small>' + escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) +
+              (cpf ? ' · CPF ' + escHtml(cpf) : '') + '</small>' +
+              '<small>' + (insta || 'sem Instagram') +
+              (p.telefone ? ' · ' + escHtml(p.telefone) : '') +
+              (total ? ' · ' + total + (total === 1 ? ' visita' : ' visitas') : '') + '</small></div>' +
+              '<button type="button" class="secundario" onclick="abrirPessoa(' + (Number(p.id) || 0) + ', this)">Histórico e declaração</button></li>';
+          }).join('') + '</ul>'
+        : '<p class="ajuda">Ninguém encontrado.</p>';
     })
     .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelBuscar(valor('termo'), TOKEN);
@@ -285,7 +384,7 @@ function abrirPessoa(idPessoa, btnClicado) {
         '<div class="v-sub">' + escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) + '<br>' +
         (instaValido ? '<a href="https://www.instagram.com/' + escHtml(instaHandle) + '" target="_blank" rel="noopener">@' + escHtml(instaHandle) + '</a>' : escHtml(p.instagram || 'Sem Instagram')) +
         (p.telefone ? ' · ' + escHtml(p.telefone) : '') + '</div></div>' +
-        '<div class="v-acoes">' +
+        '<div class="v-acoes"><button type="button" class="claro" onclick="mostrarTelaPainel(\'hoje\')">Voltar</button>' +
         (whatsLink ? '<a class="v-btn claro" href="' + escHtml(whatsLink) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
         (instaValido ? '<a class="v-btn claro" href="https://www.instagram.com/' + escHtml(instaHandle) + '" target="_blank" rel="noopener">Instagram</a>' : '') +
         (r.visitas.length ? '<button type="button" onclick="abrirAbaVisitante(\'declaracao\')">Gerar declaração</button>' : '') +
@@ -428,7 +527,7 @@ function abrirPessoa(idPessoa, btnClicado) {
       var campoTextoDecl = document.getElementById('declTexto');
       if (campoTextoDecl) TEXTO_DECL_ANTERIOR = campoTextoDecl.value;
       atualizarPreviaDeclaracao();
-      document.getElementById('detalhe').scrollIntoView({ behavior: 'smooth' });
+      mostrarTelaPainel('visitante');
     })
     .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelDetalhe(idPessoa, TOKEN);
@@ -467,15 +566,13 @@ function salvarPessoa(idPessoa, btnClicado) {
 }
 
 function barras(titulo, lista) {
-  if (!lista.length) return '<h2>' + titulo + '</h2><p>Sem dados no mês.</p>';
-  var max = lista[0].total;
-  return '<h2>' + titulo + '</h2>' + lista.map(function (x) {
-    var pct = Math.round(x.total * 100 / max);
-    return '<div style="margin:8px 0"><small>' + escHtml(x.nome) + ': <b>' + x.total +
-      '</b></small><div style="background:#e1e7ee;border-radius:6px;height:16px">' +
-      '<div style="background:#123a6d;border-radius:6px;height:16px;width:' + pct +
-      '%"></div></div></div>';
-  }).join('');
+  var corpo = !lista.length ? '<p class="ajuda">Sem dados no mês.</p>'
+    : '<div class="barras">' + lista.map(function (x) {
+        var pct = lista[0].total ? Math.round(x.total * 100 / lista[0].total) : 0;
+        return '<div class="barra-linha"><div class="rotulo"><span>' + escHtml(x.nome) + '</span><b>' + x.total +
+          '</b></div><div class="barra-trilho"><div class="barra-preenchida" style="width:' + pct + '%"></div></div></div>';
+      }).join('') + '</div>';
+  return '<div class="v-cartao secao-painel"><h3>' + escHtml(titulo) + '</h3>' + corpo + '</div>';
 }
 
 function carregarRelatorio(btnClicado) {
@@ -486,12 +583,16 @@ function carregarRelatorio(btnClicado) {
   google.script.run
     .withSuccessHandler(function (r) {
       concluir();
-      document.getElementById('relatorio').innerHTML =
-        '<div class="item"><b>' + r.totalMes + ' visitas em ' + escHtml(r.mes) + '</b><small>' +
-        r.declaracoesPedidas + ' declarações pedidas no check-in · ' +
-        r.declaracoesEmitidas + ' emitidas</small></div>' +
-        barras('Por partido', r.porPartido) +
-        barras('Por município/UF', r.porMunicipio) +
+      var caixa = document.getElementById('relatorio');
+      caixa.dataset.carregado = '1';
+      caixa.innerHTML =
+        '<p class="sub-tela">' + escHtml(r.mes) + '</p>' +
+        '<div class="numeros">' +
+        '<div class="numero"><b>' + r.totalMes + '</b><span>Visitas no mês</span></div>' +
+        '<div class="numero"><b>' + r.declaracoesPedidas + '</b><span>Declarações pedidas</span></div>' +
+        '<div class="numero"><b>' + r.declaracoesEmitidas + '</b><span>Declarações emitidas</span></div></div>' +
+        '<div class="grade-2">' + barras('Por partido', r.porPartido) +
+        barras('Por município/UF', r.porMunicipio) + '</div>' +
         barras('Agendada ou espontânea', r.porAgendada);
     })
     .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
@@ -871,17 +972,22 @@ function declaracao(idVisita, btnId, destId) {
 
 
 
-function abrirAdministracao() { document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('telaAdministracao').style.display = 'block';  } function voltarPainel() { document.getElementById('telaAdministracao').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; } function carregarEquipe() {
+function abrirAdministracao() { mostrarTelaPainel('administracao'); } function voltarPainel() { mostrarTelaPainel('hoje'); } function carregarEquipe() {
   google.script.run
     .withSuccessHandler(function (lista) {
       document.getElementById('secaoEquipe').style.display = 'block';
       document.getElementById('equipeLista').innerHTML = lista.length
-        ? lista.map(function (a) {
-            return '<div class="item"><b>' + escHtml(a.nome) + '</b><small>' +
-              escHtml(a.cargo) + ' · ' + escHtml(a.email) +
-              (a.temPin ? ' · PIN cadastrado' : ' · sem PIN') + (a.adminPrincipal ? ' · Administrador principal' : (a.admin ? ' · Administrador' : '')) + '</small></div>';
-          }).join('')
-        : '<p>Nenhum assessor cadastrado.</p>';
+        ? '<p class="ajuda">' + lista.length + (lista.length === 1 ? ' assessor cadastrado' : ' assessores cadastrados') + '</p><ul class="lista">' +
+          lista.map(function (a) {
+            var selos = (a.adminPrincipal ? '<span class="selo ouro">Administrador principal</span>'
+              : (a.admin ? '<span class="selo azul">Administrador</span>' : '')) +
+              (a.temPin ? '' : '<span class="selo cinza">Sem PIN</span>');
+            return '<li class="linha-pessoa"><div class="avatar">' + escHtml(iniciaisVisitante(a.nome)) + '</div>' +
+              '<div class="quem"><b>' + escHtml(a.nome) + '</b>' + selos +
+              '<small>' + escHtml(a.cargo) + ' · ' + escHtml(a.email) +
+              (a.temPin ? ' · PIN cadastrado' : '') + '</small></div></li>';
+          }).join('') + '</ul>'
+        : '<p class="ajuda">Nenhum assessor cadastrado.</p>';
     })
     .withFailureHandler(function () { document.getElementById('secaoEquipe').style.display = 'none'; })
     .painelEquipe(TOKEN);
@@ -904,7 +1010,7 @@ function cadastrarAssessor() {
 }
 
 
-function sairPainel() { var t = TOKEN; TOKEN = ''; NOME_PAINEL = ''; try { sessionStorage.removeItem('painelToken'); sessionStorage.removeItem('painelNome'); } catch (e) {} if (t) { google.script.run.withFailureHandler(function () {}).painelLogout(t); } document.getElementById('pinPainel').value = ''; document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('loginPainel').style.display = 'block'; document.body.classList.remove('visitante-aberto'); document.getElementById('detalhe').innerHTML = ''; }
+function sairPainel() { var t = TOKEN; TOKEN = ''; NOME_PAINEL = ''; try { sessionStorage.removeItem('painelToken'); sessionStorage.removeItem('painelNome'); } catch (e) {} if (t) { google.script.run.withFailureHandler(function () {}).painelLogout(t); } document.getElementById('pinPainel').value = ''; ADMIN_PAINEL = false; document.getElementById('painelConteudo').style.display = 'none'; document.getElementById('loginPainel').style.display = 'block'; document.body.classList.remove('visitante-aberto'); document.body.classList.remove('painel-aberto'); document.getElementById('detalhe').innerHTML = ''; document.getElementById('resultados').innerHTML = ''; var rel = document.getElementById('relatorio'); rel.innerHTML = '<p class="ajuda">Carregando o relatório...</p>'; delete rel.dataset.carregado; mostrarTelaPainel('hoje'); }
 </script>
 </body>
 </html>
