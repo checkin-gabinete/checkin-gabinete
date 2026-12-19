@@ -190,6 +190,7 @@ function entrarPainel() {
   google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
 }
 var VISITAS_HOJE = [];
+var VISITAS_DETALHE = [];
 function renderVisitasHoje(lista) {
   document.getElementById('visitasHoje').innerHTML = lista.length
     ? lista.map(function (v) {
@@ -261,6 +262,7 @@ function abrirPessoa(idPessoa, btnClicado) {
     .withSuccessHandler(function (r) {
       concluir();
       var p = r.pessoa;
+      VISITAS_DETALHE = r.visitas || [];
       // Resumo claro das visitas anteriores, logo ao abrir a pessoa:
       // data e hora de cada vinda ao gabinete, da mais recente para a mais antiga.
       var totalVisitas = r.visitas.length;
@@ -271,12 +273,37 @@ function abrirPessoa(idPessoa, btnClicado) {
             if (v.agendada) detalhes.push('Agendada: ' + v.agendada);
             detalhes.push(v.declaracao && v.declaracao.numero
               ? 'Declaração nº ' + v.declaracao.numero + '/' + v.declaracao.ano
-              : (v.declaracao && v.declaracao.preGerada ? 'Declaração aguardando emissão' : 'Sem declaração'));
+              : (v.declaracao && v.declaracao.preGerada ? 'Sem declaração emitida' : 'Sem declaração'));
             detalhes.push(v.temSelfie ? 'Com selfie' : 'Sem selfie');
             return '<div class="visita-linha"><b>' + escHtml(v.data) + '</b>' +
               '<small>' + escHtml(detalhes.join(' · ')) + '</small></div>';
           }).join('') + '</div>'
         : '<p>Sem visitas registradas.</p>';
+      var emitidas = r.visitas.filter(function (v) { return v.declaracao && v.declaracao.numero; });
+      html += '<h2>Declarações já feitas</h2>';
+      html += emitidas.length
+        ? '<div class="historico-resumo">' + emitidas.map(function (v) {
+            return '<div class="visita-linha"><b>Declaração nº ' + escHtml(v.declaracao.numero) + '/' +
+              escHtml(v.declaracao.ano) + '</b><small>' + escHtml(v.data) +
+              (v.declaracao.linkPdf ? ' · <a href="' + escHtml(v.declaracao.linkPdf) +
+                '" target="_blank" rel="noopener">Reimprimir PDF</a>' : '') + '</small></div>';
+          }).join('') + '</div>'
+        : '<p>Nenhuma declaração emitida para este visitante.</p>';
+      if (r.visitas.length) {
+        var visitaAtual = r.visitas[0];
+        html += '<h2>Nova declaração</h2><div class="item declaracao-unica">' +
+          '<small>Os dados do visitante já preencheram o formulário. Confira, ajuste se precisar e gere a declaração.</small>' +
+          '<label for="declVisita">Visita</label><select id="declVisita" onchange="trocarVisitaDeclaracao()">' +
+          r.visitas.map(function (v, i) {
+            return '<option value="' + (Number(v.idVisita) || 0) + '"' + (i === 0 ? ' selected' : '') + '>' +
+              escHtml(v.data) + (v.declaracao && v.declaracao.numero
+                ? ' · declaração nº ' + escHtml(v.declaracao.numero) + '/' + escHtml(v.declaracao.ano) + ' já emitida'
+                : '') + '</option>';
+          }).join('') + '</select>' +
+          '<label for="destNova">Destinatária da declaração</label>' +
+          '<input id="destNova" value="' + escHtml(visitaAtual.destinataria) + '">' +
+          '<button id="btnDeclNova" onclick="declaracaoNova()">Gerar declaração</button></div>';
+      }
       html += '<h2>Cadastro</h2><div class="item">' +
         '<label>Nome completo</label><input id="cadNome" value="' + escHtml(p.nome) + '">' +
         '<label>Cargo ou função</label><input id="cadCargo" value="' + escHtml(p.cargo) + '">' +
@@ -286,15 +313,8 @@ function abrirPessoa(idPessoa, btnClicado) {
         '<label>Instagram</label><input id="cadInstagram" value="' + escHtml(p.instagram) + '">' +
         '<label>Telefone</label><input id="cadTelefone" value="' + escHtml(p.telefone) + '">' +
         '<button class="secundario" onclick="salvarPessoa(' + p.id + ', this)">Salvar cadastro</button></div>' +
-        '<h2>Detalhes por visita (pauta e declaração)</h2>';
+        '<h2>Detalhes por visita (pauta)</h2>';
       html += r.visitas.length ? r.visitas.map(function (v) {
-          var status = (v.declaracao && v.declaracao.numero)
-            ? '<small><b>Declaração nº ' + escHtml(v.declaracao.numero) + '/' + escHtml(v.declaracao.ano) +
-              ' já emitida.</b> <a href="' + escHtml(v.declaracao.linkPdf) +
-              '" target="_blank" rel="noopener">Reimprimir PDF</a></small>'
-            : (v.declaracao && v.declaracao.preGerada
-              ? '<small>Os dados do visitante já deixaram a declaração pronta para conferir abaixo. Ela só vale depois de gerada.</small>'
-              : '<small>Confira os dados abaixo e gere a declaração desta visita.</small>');
           var selfie = v.temSelfie
             ? '<small><b>Selfie registrada' + (v.selfieRegistradaEm ? ' em ' + escHtml(v.selfieRegistradaEm) : '') + '.</b></small>' +
               '<button class="secundario" onclick="verSelfie(' + (Number(v.idVisita) || 0) + ', this)">Ver selfie</button>' +
@@ -308,19 +328,7 @@ function abrirPessoa(idPessoa, btnClicado) {
             '<input id="pauta' + v.idVisita + '" value="' + escHtml(v.pauta) + '">' +
             '<label>Observações</label><textarea id="obs' + v.idVisita + '">' +
             escHtml(v.observacoes) + '</textarea>' +
-            '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ', this)">Salvar pauta</button>' +
-            '<div class="declaracao-unica"><h3>Declaração de comparecimento</h3>' + status +
-            '<label for="dest' + v.idVisita + '">Destinatária da declaração</label>' +
-            '<input id="dest' + v.idVisita + '" value="' + escHtml(v.destinataria) + '">' +
-            '<small>Confira e ajuste se precisar. O botão abaixo gera a declaração com este campo.</small>' +
-             
-             
-             
-             
-             
-             
-             
-            '<button id="btnDecl' + v.idVisita + '" onclick="declaracao(' + v.idVisita + ')">Gerar declaração</button></div></div>';
+            '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ', this)">Salvar pauta</button>' + '</div>';
         }).join('') : '<p>Sem visitas registradas.</p>';
       document.getElementById('detalhe').innerHTML = html;
       document.getElementById('detalhe').scrollIntoView({ behavior: 'smooth' });
@@ -404,8 +412,19 @@ function salvarPauta(idVisita, btnClicado) {
 }
 
 
-function declaracao(idVisita) {
-  var btn = document.getElementById('btnDecl' + idVisita);
+function trocarVisitaDeclaracao() {
+  var id = Number(document.getElementById('declVisita').value) || 0;
+  var v = VISITAS_DETALHE.filter(function (x) { return Number(x.idVisita) === id; })[0];
+  if (v) document.getElementById('destNova').value = v.destinataria || '';
+}
+
+function declaracaoNova() {
+  var id = Number(document.getElementById('declVisita').value) || 0;
+  declaracao(id, 'btnDeclNova', 'destNova');
+}
+
+function declaracao(idVisita, btnId, destId) {
+  var btn = document.getElementById(btnId || ('btnDecl' + idVisita));
   var concluir = iniciarCarregamento(btn, 'Gerando declaração...');
   if (!concluir) return;
   mostrar('msgPainel', 'Gerando declaração... Pode levar até 2 minutos; não feche esta tela e não precisa clicar de novo. O PDF abre sozinho quando ficar pronto.', 'ok');
@@ -446,7 +465,7 @@ function declaracao(idVisita) {
       concluir('Gerar declaração');
       mostrar('msgPainel', e.message, 'erro');
     })
-    .gerarDeclaracao(idVisita, valor('dest' + idVisita), '', '', TOKEN);
+    .gerarDeclaracao(idVisita, valor(destId || ('dest' + idVisita)), '', '', TOKEN);
 }
 
 
