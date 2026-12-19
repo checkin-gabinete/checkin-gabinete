@@ -62,3 +62,9 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
 @keyframes btn-girar{to{transform:rotate(360deg)}}
 .btn-espera{margin-top:10px;padding:11px 13px;border-radius:var(--raio-sm);background:var(--ouro-100);border:1px solid #e3c878;color:#664d03;font-size:14px;font-weight:600;line-height:1.45;text-align:center}
 @media (prefers-reduced-motion:reduce){button .spinner{animation-duration:1.6s}}
+
+/* Declaracao unica: dados do visitante + campo editavel + um unico botao */
+.declaracao-unica{margin-top:18px;padding:16px;border:1.5px solid var(--linha-forte);border-radius:var(--raio);background:var(--superficie)}
+.declaracao-unica h3{margin:0 0 4px;font-size:16px;font-weight:750;color:var(--azul-950)}
+.declaracao-unica small{display:block;margin-top:6px;line-height:1.45}
+.declaracao-unica label{margin-top:14px}

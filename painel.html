@@ -271,7 +271,7 @@ function abrirPessoa(idPessoa, btnClicado) {
             if (v.agendada) detalhes.push('Agendada: ' + v.agendada);
             detalhes.push(v.declaracao && v.declaracao.numero
               ? 'Declaração nº ' + v.declaracao.numero + '/' + v.declaracao.ano
-              : (v.declaracao && v.declaracao.preGerada ? 'Declaração pré-pronta' : 'Sem declaração'));
+              : (v.declaracao && v.declaracao.preGerada ? 'Declaração aguardando emissão' : 'Sem declaração'));
             detalhes.push(v.temSelfie ? 'Com selfie' : 'Sem selfie');
             return '<div class="visita-linha"><b>' + escHtml(v.data) + '</b>' +
               '<small>' + escHtml(detalhes.join(' · ')) + '</small></div>';
@@ -293,14 +293,14 @@ function abrirPessoa(idPessoa, btnClicado) {
               ' já emitida.</b> <a href="' + escHtml(v.declaracao.linkPdf) +
               '" target="_blank" rel="noopener">Reimprimir PDF</a></small>'
             : (v.declaracao && v.declaracao.preGerada
-              ? '<small><b>Declaração pré-pronta, aguardando sua emissão para valer.</b></small>'
-              : '<small>Declaração ainda não gerada para esta visita.</small>');
+              ? '<small>Os dados do visitante já deixaram a declaração pronta para conferir abaixo. Ela só vale depois de gerada.</small>'
+              : '<small>Confira os dados abaixo e gere a declaração desta visita.</small>');
           var selfie = v.temSelfie
             ? '<small><b>Selfie registrada' + (v.selfieRegistradaEm ? ' em ' + escHtml(v.selfieRegistradaEm) : '') + '.</b></small>' +
               '<button class="secundario" onclick="verSelfie(' + (Number(v.idVisita) || 0) + ', this)">Ver selfie</button>' +
               '<div id="selfie' + (Number(v.idVisita) || 0) + '"></div>'
             : '<small>Sem selfie nesta visita.</small>';
-          return '<div class="item"><b>' + escHtml(v.data) + '</b>' + status + selfie +
+          return '<div class="item"><b>' + escHtml(v.data) + '</b>' + selfie +
             '<label>Pauta</label><select onchange="document.getElementById(\'pauta' + v.idVisita + '\').value=this.value">' +
             '<option value="">Pauta pronta (opcional)</option>' +
             '<option>Demandas do município</option><option>Emenda parlamentar</option>' +
@@ -309,7 +309,10 @@ function abrirPessoa(idPessoa, btnClicado) {
             '<label>Observações</label><textarea id="obs' + v.idVisita + '">' +
             escHtml(v.observacoes) + '</textarea>' +
             '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ', this)">Salvar pauta</button>' +
-            '<label>Declaração (informações pré-preenchidas)</label>' + '<input id="dest' + v.idVisita + '" value="' + escHtml(v.destinataria) + '">' +
+            '<div class="declaracao-unica"><h3>Declaração de comparecimento</h3>' + status +
+            '<label for="dest' + v.idVisita + '">Destinatária da declaração</label>' +
+            '<input id="dest' + v.idVisita + '" value="' + escHtml(v.destinataria) + '">' +
+            '<small>Confira e ajuste se precisar. O botão abaixo gera a declaração com este campo.</small>' +
              
              
              
@@ -317,8 +320,7 @@ function abrirPessoa(idPessoa, btnClicado) {
              
              
              
-            '<button id="btnDecl' + v.idVisita + '" onclick="declaracao(' + v.idVisita + ')">' +
-            (v.declaracao && v.declaracao.numero ? 'Gerar outra declaração' : (v.declaracao && v.declaracao.preGerada ? 'Emitir declaração pré-pronta' : 'Gerar declaração')) + '</button></div>';
+            '<button id="btnDecl' + v.idVisita + '" onclick="declaracao(' + v.idVisita + ')">Gerar declaração</button></div></div>';
         }).join('') : '<p>Sem visitas registradas.</p>';
       document.getElementById('detalhe').innerHTML = html;
       document.getElementById('detalhe').scrollIntoView({ behavior: 'smooth' });
@@ -421,7 +423,7 @@ function declaracao(idVisita) {
   } catch (e) { janelaPdf = null; }
   google.script.run
     .withSuccessHandler(function (r) {
-      concluir('Gerar outra declaração');
+      concluir('Gerar declaração');
       var abriu = false;
       if (janelaPdf && !janelaPdf.closed) {
         try { janelaPdf.location.href = r.linkPdf; janelaPdf.focus(); abriu = true; } catch (e) {}
