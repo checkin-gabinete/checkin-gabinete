@@ -83,11 +83,11 @@
   <h2>Buscar pessoa</h2>
   <input id="termo" placeholder="Nome, CPF, município/UF, partido ou órgão" oninput="buscarDigitando()">
 <div class="form-text">Digite pelo menos 3 letras do nome ou 3 números do CPF. O CPF é usado só para localizar o cadastro e é exibido de forma mascarada.</div>
-  <button class="secundario" onclick="buscarPessoas()">Buscar</button>
+  <button class="secundario" id="btnBuscarPessoas" onclick="buscarPessoas(this)">Buscar</button>
   <div id="resultados"></div>
   <div id="detalhe"></div>
 
-  <h2>Relatório do mês</h2>       <button class="secundario" onclick="carregarRelatorio()">Ver relatório</button>       <div id="relatorio"></div>       <button id="btnAdministracao" class="secundario" style="display:none" onclick="abrirAdministracao()">Administração</button>     </div>     <div id="telaAdministracao" style="display:none">       <button class="secundario" onclick="voltarPainel()">Voltar ao painel</button>       <h2>Administração</h2>       <div id="secaoEquipe" style="display:none">
+  <h2>Relatório do mês</h2>       <button class="secundario" id="btnRelatorio" onclick="carregarRelatorio(this)">Ver relatório</button>       <div id="relatorio"></div>       <button id="btnAdministracao" class="secundario" style="display:none" onclick="abrirAdministracao()">Administração</button>     </div>     <div id="telaAdministracao" style="display:none">       <button class="secundario" onclick="voltarPainel()">Voltar ao painel</button>       <h2>Administração</h2>       <div id="secaoEquipe" style="display:none">
   <div id="relatorio"></div>
     <h2>Equipe do painel</h2>
   <div id="equipeLista"></div>
@@ -143,16 +143,51 @@ function mostrar(id, texto, tipo) {
 }
 function valor(id) { return document.getElementById(id).value.trim(); }
 
+/* Feedback imediato dos botoes: spinner, texto do que esta acontecendo,
+   bloqueio de clique duplo e aviso se demorar. */
+function iniciarCarregamento(btn, texto) {
+  if (!btn) btn = document.createElement('button');
+  if (btn.dataset.carregando === '1') return null;
+  var original = btn.innerHTML;
+  var espera = null;
+  btn.dataset.carregando = '1';
+  btn.disabled = true;
+  btn.classList.add('carregando');
+  btn.setAttribute('aria-busy', 'true');
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>' + texto;
+  var timer = setTimeout(function () {
+    espera = document.createElement('div');
+    espera.className = 'btn-espera';
+    espera.setAttribute('role', 'status');
+    espera.textContent = 'Isso pode levar alguns segundos. Não feche a página e não precisa clicar de novo.';
+    if (btn.parentNode) btn.parentNode.insertBefore(espera, btn.nextSibling);
+  }, 3500);
+  var concluido = false;
+  return function concluir(textoFinal) {
+    if (concluido) return;
+    concluido = true;
+    clearTimeout(timer);
+    if (espera && espera.parentNode) espera.parentNode.removeChild(espera);
+    btn.dataset.carregando = '';
+    btn.disabled = false;
+    btn.classList.remove('carregando');
+    btn.removeAttribute('aria-busy');
+    btn.innerHTML = textoFinal || original;
+  };
+}
+
+
 var TOKEN = '';
 function entrarPainel() {
   var email = valor('emailPainel'), pin = valor('pinPainel'), btn = document.getElementById('btnEntrarPainel');
   if (btn && btn.disabled) return;
   if (!email || !pin) { mostrar('msgPainel', 'Preencha e-mail e PIN para entrar.', 'erro'); return; }
-  var textoOriginal = btn.textContent, encerrado = false;
-  btn.disabled = true; btn.textContent = 'Entrando...';
-  mostrar('msgPainel', 'Entrando...', 'ok');
-  var timer = setTimeout(function() { if (encerrado) return; encerrado = true; btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', 'O sistema demorou para responder. Tente de novo.', 'erro'); }, 20000);
-  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); btn.disabled = false; btn.textContent = textoOriginal; mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
+  var encerrado = false;
+  var concluir = iniciarCarregamento(btn, 'Entrando...');
+  if (!concluir) return;
+  mostrar('msgPainel', 'Verificando seu acesso...', 'ok');
+  var timer = setTimeout(function() { if (encerrado) return; encerrado = true; concluir(); mostrar('msgPainel', 'O sistema demorou para responder. Tente de novo.', 'erro'); }, 20000);
+  google.script.run.withSuccessHandler(function(r) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); document.getElementById('pinPainel').value = ''; TOKEN = r.token; try { sessionStorage.setItem('checkinGabineteSessao', JSON.stringify({ token: r.token, nome: r.nome || '', papel: r.papel || '' })); } catch (e) {} document.getElementById('loginPainel').style.display = 'none'; document.getElementById('painelConteudo').style.display = 'block'; document.getElementById('olaAssessor').textContent = r.nome ? 'Olá, ' + r.nome : ''; var b = document.getElementById('btnAdministracao'); if (b) b.style.display = r.admin ? '' : 'none'; mostrar('msgPainel', 'Painel liberado.', 'ok'); carregarPainel(); }).withFailureHandler(function(e) { if (encerrado) return; encerrado = true; clearTimeout(timer); concluir(); mostrar('msgPainel', e.message, 'erro'); }).painelLogin(email, pin);
 }
 var VISITAS_HOJE = [];
 function renderVisitasHoje(lista) {
@@ -161,7 +196,7 @@ function renderVisitasHoje(lista) {
         return '<div class="item"><b>' + escHtml(v.nome) + '</b><small>' + escHtml(v.hora) +
           (v.agendada ? ' · Agendada: ' + escHtml(v.agendada) : '') + (v.declaracao === 'Sim' ? ' · <b>Pediu declaração</b>' : '') +
           (v.temSelfie ? ' · <b>Com selfie</b>' : ' · Sem selfie') + '</small>' +
-          '<button onclick="abrirPessoa(' + (Number(v.idPessoa) || 0) + ')">Abrir cadastro</button></div>';
+          '<button onclick="abrirPessoa(' + (Number(v.idPessoa) || 0) + ', this)">Abrir cadastro</button></div>';
       }).join('')
     : '<p>Nenhuma visita nesse filtro.</p>';
 }
@@ -193,19 +228,23 @@ function buscarDigitando() {
   if (valor('termo').length < 3) { document.getElementById('resultados').innerHTML = ''; return; }
   timerBusca = setTimeout(buscarPessoas, 500);
 }
-function buscarPessoas() {
+function buscarPessoas(btnClicado) {
+  var btn = btnClicado || document.getElementById('btnBuscarPessoas');
+  var concluir = iniciarCarregamento(btn, 'Buscando...');
+  if (!concluir) return;
   google.script.run
     .withSuccessHandler(function (lista) {
+      concluir();
       document.getElementById('resultados').innerHTML = lista.length
         ? lista.map(function (p) {
             return '<div class="item"><b>' + escHtml(p.nome) + '</b><small>' +
               escHtml([p.cargo, p.orgao, p.municipio].filter(Boolean).join(' · ')) + '</small>' +
               '<small>' + escHtml([p.instagram, p.telefone].filter(Boolean).join(' · ')) + '</small>' +
-              '<button onclick="abrirPessoa(' + (Number(p.id) || 0) + ')">Histórico e declaração</button></div>';
+              '<button onclick="abrirPessoa(' + (Number(p.id) || 0) + ', this)">Histórico e declaração</button></div>';
           }).join('')
         : '<p>Ninguém encontrado.</p>';
     })
-    .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelBuscar(valor('termo'), TOKEN);
 }
 
@@ -214,9 +253,13 @@ function escHtml(x) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function abrirPessoa(idPessoa) {
+function abrirPessoa(idPessoa, btnClicado) {
+  var concluir = iniciarCarregamento(btnClicado, 'Abrindo cadastro...');
+  if (!concluir) return;
+  mostrar('msgPainel', 'Carregando o cadastro...', 'ok');
   google.script.run
     .withSuccessHandler(function (r) {
+      concluir();
       var p = r.pessoa;
       // Resumo claro das visitas anteriores, logo ao abrir a pessoa:
       // data e hora de cada vinda ao gabinete, da mais recente para a mais antiga.
@@ -242,7 +285,7 @@ function abrirPessoa(idPessoa) {
         '<label>Município/UF</label><input id="cadMunicipio" value="' + escHtml(p.municipio) + '">' +
         '<label>Instagram</label><input id="cadInstagram" value="' + escHtml(p.instagram) + '">' +
         '<label>Telefone</label><input id="cadTelefone" value="' + escHtml(p.telefone) + '">' +
-        '<button class="secundario" onclick="salvarPessoa(' + p.id + ')">Salvar cadastro</button></div>' +
+        '<button class="secundario" onclick="salvarPessoa(' + p.id + ', this)">Salvar cadastro</button></div>' +
         '<h2>Detalhes por visita (pauta e declaração)</h2>';
       html += r.visitas.length ? r.visitas.map(function (v) {
           var status = (v.declaracao && v.declaracao.numero)
@@ -265,7 +308,7 @@ function abrirPessoa(idPessoa) {
             '<input id="pauta' + v.idVisita + '" value="' + escHtml(v.pauta) + '">' +
             '<label>Observações</label><textarea id="obs' + v.idVisita + '">' +
             escHtml(v.observacoes) + '</textarea>' +
-            '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ')">Salvar pauta</button>' +
+            '<button class="secundario" onclick="salvarPauta(' + v.idVisita + ', this)">Salvar pauta</button>' +
             '<label>Declaração (informações pré-preenchidas)</label>' + '<input id="dest' + v.idVisita + '" value="' + escHtml(v.destinataria) + '">' +
              
              
@@ -280,32 +323,36 @@ function abrirPessoa(idPessoa) {
       document.getElementById('detalhe').innerHTML = html;
       document.getElementById('detalhe').scrollIntoView({ behavior: 'smooth' });
     })
-    .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelDetalhe(idPessoa, TOKEN);
 }
 
 function verSelfie(idVisita, btn) {
   var caixa = document.getElementById('selfie' + idVisita);
   if (!caixa) return;
-  if (btn) { btn.disabled = true; btn.textContent = 'Carregando selfie...'; }
+  var concluir = iniciarCarregamento(btn, 'Carregando selfie...');
+  if (!concluir) return;
   google.script.run
     .withSuccessHandler(function (r) {
-      if (btn) { btn.disabled = false; btn.textContent = 'Ver selfie'; }
+      concluir('Ver selfie');
       caixa.innerHTML = '<img alt="Selfie do visitante" style="width:100%;max-width:360px;border-radius:12px;margin-top:10px" src="' +
         escHtml(r.imagemDataUrl) + '">' +
         (r.registradaEm ? '<small>Registrada em ' + escHtml(r.registradaEm) + '.</small>' : '');
     })
     .withFailureHandler(function (e) {
-      if (btn) { btn.disabled = false; btn.textContent = 'Ver selfie'; }
+      concluir('Ver selfie');
       caixa.innerHTML = '<small>' + escHtml(e.message || 'Não foi possível carregar a selfie.') + '</small>';
     })
     .painelSelfie(idVisita, TOKEN);
 }
 
-function salvarPessoa(idPessoa) {
+function salvarPessoa(idPessoa, btnClicado) {
+  var concluir = iniciarCarregamento(btnClicado, 'Salvando...');
+  if (!concluir) return;
+  mostrar('msgPainel', 'Salvando o cadastro...', 'ok');
   google.script.run
-    .withSuccessHandler(function () { mostrar('msgPainel', 'Cadastro salvo.', 'ok'); })
-    .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
+    .withSuccessHandler(function () { concluir(); mostrar('msgPainel', 'Cadastro salvo.', 'ok'); })
+    .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelSalvarPessoa(idPessoa, { nome: valor('cadNome'), cargo: valor('cadCargo'),
       orgao: valor('cadOrgao'), partido: valor('cadPartido'),
       municipio: valor('cadMunicipio'), instagram: valor('cadInstagram'),
@@ -324,9 +371,14 @@ function barras(titulo, lista) {
   }).join('');
 }
 
-function carregarRelatorio() {
+function carregarRelatorio(btnClicado) {
+  var btn = btnClicado || document.getElementById('btnRelatorio');
+  var concluir = iniciarCarregamento(btn, 'Gerando relatório...');
+  if (!concluir) return;
+  mostrar('msgPainel', 'Gerando o relatório do mês...', 'ok');
   google.script.run
     .withSuccessHandler(function (r) {
+      concluir();
       document.getElementById('relatorio').innerHTML =
         '<div class="item"><b>' + r.totalMes + ' visitas em ' + escHtml(r.mes) + '</b><small>' +
         r.declaracoesPedidas + ' declarações pedidas no check-in · ' +
@@ -335,31 +387,63 @@ function carregarRelatorio() {
         barras('Por município/UF', r.porMunicipio) +
         barras('Agendada ou espontânea', r.porAgendada);
     })
-    .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelRelatorio(TOKEN);
 }
 
-function salvarPauta(idVisita) {
+function salvarPauta(idVisita, btnClicado) {
+  var concluir = iniciarCarregamento(btnClicado, 'Salvando...');
+  if (!concluir) return;
+  mostrar('msgPainel', 'Salvando a pauta...', 'ok');
   google.script.run
-    .withSuccessHandler(function () { mostrar('msgPainel', 'Pauta salva.', 'ok'); })
-    .withFailureHandler(function (e) { mostrar('msgPainel', e.message, 'erro'); })
+    .withSuccessHandler(function () { concluir(); mostrar('msgPainel', 'Pauta salva.', 'ok'); })
+    .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelSalvarPauta(idVisita, valor('pauta' + idVisita), valor('obs' + idVisita), TOKEN);
 }
 
 
 function declaracao(idVisita) {
   var btn = document.getElementById('btnDecl' + idVisita);
-  if (btn) { if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Gerando...'; }
-  mostrar('msgPainel', 'Gerando declaração... Pode levar até 2 minutos; não feche esta tela.', 'ok');
+  var concluir = iniciarCarregamento(btn, 'Gerando declaração...');
+  if (!concluir) return;
+  mostrar('msgPainel', 'Gerando declaração... Pode levar até 2 minutos; não feche esta tela e não precisa clicar de novo. O PDF abre sozinho quando ficar pronto.', 'ok');
+  // Abre a aba ja no clique para o navegador nao bloquear quando o PDF ficar pronto.
+  var janelaPdf = null;
+  try {
+    janelaPdf = window.open('', '_blank');
+    if (janelaPdf) {
+      janelaPdf.document.write('<title>Gerando declaração...</title>' +
+        '<body style="font-family:system-ui,sans-serif;text-align:center;padding:48px 20px;color:#123a6d">' +
+        '<h2>Gerando a declaração...</h2><p>Isso pode levar alguns segundos. ' +
+        'O PDF abre aqui automaticamente quando ficar pronto.</p></body>');
+      janelaPdf.document.close();
+    }
+  } catch (e) { janelaPdf = null; }
   google.script.run
     .withSuccessHandler(function (r) {
+      concluir('Gerar outra declaração');
+      var abriu = false;
+      if (janelaPdf && !janelaPdf.closed) {
+        try { janelaPdf.location.href = r.linkPdf; janelaPdf.focus(); abriu = true; } catch (e) {}
+      }
       document.getElementById('msgPainel').innerHTML =
-        'Declaração nº ' + r.numero + '/' + r.ano + ' gerada. ' +
-        '<a href="' + escHtml(r.linkPdf) + '" target="_blank" rel="noopener">Abrir PDF para imprimir</a>';
+        'Declaração nº ' + r.numero + '/' + r.ano + ' gerada.' +
+        (abriu ? ' O PDF foi aberto na outra aba, com opções de baixar, imprimir e compartilhar.'
+               : ' O PDF está aberto abaixo, com opções de baixar, imprimir e compartilhar.') +
+        '<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">' +
+        '<a href="' + escHtml(r.linkPdf) + '" target="_blank" rel="noopener" ' +
+        'style="flex:1;text-align:center;background:#1a7f4b;color:#fff;font-weight:700;' +
+        'padding:13px;border-radius:10px;text-decoration:none">Abrir PDF em tela cheia</a></div>' +
+        (abriu ? '' : '<iframe title="Declaração de comparecimento" src="' + escHtml(r.linkPdf) +
+          '" style="width:100%;height:78vh;border:1px solid #b9c9da;border-radius:12px;margin-top:12px;background:#fff"></iframe>');
       document.getElementById('msgPainel').className = 'msg ok';
-      if (btn) { btn.disabled = false; btn.textContent = 'Gerar outra declaração'; }
+      document.getElementById('msgPainel').scrollIntoView({ behavior: 'smooth' });
     })
-    .withFailureHandler(function (e) { if (btn) { btn.disabled = false; btn.textContent = 'Gerar declaração'; } mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) {
+      if (janelaPdf && !janelaPdf.closed) { try { janelaPdf.close(); } catch (err) {} }
+      concluir('Gerar declaração');
+      mostrar('msgPainel', e.message, 'erro');
+    })
     .gerarDeclaracao(idVisita, valor('dest' + idVisita), '', '', TOKEN);
 }
 
@@ -382,15 +466,17 @@ function abrirAdministracao() { document.getElementById('painelConteudo').style.
 }
 function cadastrarAssessor() {
   var btnEq = document.getElementById('btnCadastrarAssessor');
-  if (btnEq) { if (btnEq.disabled) return; btnEq.disabled = true; }
+  var concluir = iniciarCarregamento(btnEq, 'Cadastrando e validando...');
+  if (!concluir) return;
+  mostrar('msgPainel', 'Cadastrando o assessor e validando o login...', 'ok');
   google.script.run
     .withSuccessHandler(function (r) {
-      if (btnEq) btnEq.disabled = false;
+      concluir();
       mostrar('msgPainel', 'Cadastro feito e login validado. PIN de ' + r.nome + ': ' + r.pin +
         '. Mensagem pronta para enviar: ' + r.mensagemPronta, 'ok');
       
     })
-    .withFailureHandler(function (e) { if (btnEq) btnEq.disabled = false; mostrar('msgPainel', e.message, 'erro'); })
+    .withFailureHandler(function (e) { concluir(); mostrar('msgPainel', e.message, 'erro'); })
     .painelCadastrarAssessor({ nome: valor('eqNome'), email: valor('eqEmail'),
       cargo: valor('eqCargo'), nomeAssinatura: valor('eqAssinatura') }, TOKEN);
 }

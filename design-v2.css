@@ -54,3 +54,11 @@ h2{font-size:18px;font-weight:750;color:var(--azul-950);margin:26px 0 6px}
 .rodape a{color:var(--azul-700)}
 .form-text{font-size:12.5px;color:var(--tinta-3);margin-top:6px;line-height:1.5}
 @media (max-width:640px){.cartao{margin:-10px 14px 22px;padding:22px 18px}.topo h1{font-size:23px}.linha{flex-direction:column;gap:0}}
+
+/* Feedback de carregamento dos botoes */
+button.carregando{opacity:.88;cursor:wait;box-shadow:none}
+button .spinner{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:btn-girar .8s linear infinite}
+button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--azul-800)}
+@keyframes btn-girar{to{transform:rotate(360deg)}}
+.btn-espera{margin-top:10px;padding:11px 13px;border-radius:var(--raio-sm);background:var(--ouro-100);border:1px solid #e3c878;color:#664d03;font-size:14px;font-weight:600;line-height:1.45;text-align:center}
+@media (prefers-reduced-motion:reduce){button .spinner{animation-duration:1.6s}}

@@ -82,7 +82,7 @@
       <p style="font-size:12px;color:#5a6b7a;margin:6px 0 0">Se você não tiver Instagram, preencha @naotem.</p>
     </div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="declaracaoRec" style="width:auto"> Vou precisar de declaração de comparecimento</label>
-    <button id="btnConfirmarRec" onclick="confirmar()">Confirmar check-in</button>
+    <button id="btnConfirmarRec" onclick="confirmar(this)">Confirmar check-in</button>
     <button class="secundario" onclick="atualizarDados()">Atualizar meus dados</button>
   </div>
   <div id="formulario" style="display:none">
@@ -100,7 +100,7 @@
     <label>A visita foi previamente agendada?</label>
     <select id="agendada"><option>Não</option><option>Sim</option></select>
     <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="declaracao" style="width:auto"> Vou precisar de declaração de comparecimento</label>
-    <button id="btnCheckin" onclick="confirmar()">Confirmar check-in</button>
+    <button id="btnCheckin" onclick="confirmar(this)">Confirmar check-in</button>
   </div>
   <div id="sucesso" style="display:none;text-align:center;padding:18px 6px">
     <div style="font-size:44px;color:#1a7f4b">✓</div>
@@ -179,6 +179,40 @@ function mostrar(id, texto, tipo) {
   el.textContent = texto; el.className = 'msg ' + tipo;
 }
 function valor(id) { return document.getElementById(id).value.trim(); }
+
+/* Feedback imediato dos botoes: spinner, texto do que esta acontecendo,
+   bloqueio de clique duplo e aviso se demorar. */
+function iniciarCarregamento(btn, texto) {
+  if (!btn) btn = document.createElement('button');
+  if (btn.dataset.carregando === '1') return null;
+  var original = btn.innerHTML;
+  var espera = null;
+  btn.dataset.carregando = '1';
+  btn.disabled = true;
+  btn.classList.add('carregando');
+  btn.setAttribute('aria-busy', 'true');
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>' + texto;
+  var timer = setTimeout(function () {
+    espera = document.createElement('div');
+    espera.className = 'btn-espera';
+    espera.setAttribute('role', 'status');
+    espera.textContent = 'Isso pode levar alguns segundos. Não feche a página e não precisa clicar de novo.';
+    if (btn.parentNode) btn.parentNode.insertBefore(espera, btn.nextSibling);
+  }, 3500);
+  var concluido = false;
+  return function concluir(textoFinal) {
+    if (concluido) return;
+    concluido = true;
+    clearTimeout(timer);
+    if (espera && espera.parentNode) espera.parentNode.removeChild(espera);
+    btn.dataset.carregando = '';
+    btn.disabled = false;
+    btn.classList.remove('carregando');
+    btn.removeAttribute('aria-busy');
+    btn.innerHTML = textoFinal || original;
+  };
+}
+
 
 var TEM_INSTAGRAM_SALVO = false;
 var SELFIE_TOKEN = '';
@@ -274,14 +308,16 @@ function enviarSelfie() {
     mostrar('msgSelfie', 'Marque a autorização para enviar ou toque em Pular selfie.', 'erro'); return;
   }
   var btn = document.getElementById('btnEnviarSelfie');
-  btn.disabled = true; btn.textContent = 'Enviando selfie...';
+  var concluir = iniciarCarregamento(btn, 'Enviando selfie...');
+  if (!concluir) return;
+  mostrar('msgSelfie', 'Enviando sua selfie...', 'ok');
   google.script.run
     .withSuccessHandler(function () {
-      btn.disabled = false; btn.textContent = 'Enviar selfie';
+      concluir('Enviar selfie');
       encerrarSelfie('Selfie registrada. Obrigado! Seu check-in está concluído.');
     })
     .withFailureHandler(function (e) {
-      btn.disabled = false; btn.textContent = 'Tentar enviar de novo';
+      concluir('Tentar enviar de novo');
       mostrar('msgSelfie', (e.message || 'Não foi possível enviar a selfie.') +
         ' Seu check-in continua registrado; você pode tentar de novo ou pular.', 'erro');
     })
@@ -293,10 +329,13 @@ function enviarSelfie() {
 }
 
 function buscar() {
-  var btn = document.getElementById('btnBuscar'); btn.disabled = true;
+  var btn = document.getElementById('btnBuscar');
+  var concluir = iniciarCarregamento(btn, 'Verificando...');
+  if (!concluir) return;
+  mostrar('msgVisitante', 'Verificando seu CPF...', 'ok');
   google.script.run
     .withSuccessHandler(function (r) {
-      btn.disabled = false;
+      concluir();
       if (r.encontrado) {
         document.getElementById('nome').value = r.nome || '';
         garantirOpcao('cargo', r.cargo); garantirOpcao('partido', r.partido);
@@ -330,7 +369,7 @@ function buscar() {
       }
     })
     .withFailureHandler(function (e) {
-      btn.disabled = false; mostrar('msgVisitante', e.message, 'erro');
+      concluir(); mostrar('msgVisitante', e.message, 'erro');
     })
     .buscarVisitantePorCpf(valor('cpf'));
 }
@@ -349,21 +388,26 @@ function atualizarDados() {
   document.getElementById('formulario').style.display = 'block';
 }
 
-function confirmar() {
-  var btn = document.getElementById('btnCheckin'); btn.disabled = true;
-  var btnRec = document.getElementById('btnConfirmarRec'); if (btnRec) btnRec.disabled = true;
+function confirmar(btnClicado) {
+  var btn = btnClicado || document.getElementById('btnCheckin');
+  var btnOutro = document.getElementById(btn.id === 'btnCheckin' ? 'btnConfirmarRec' : 'btnCheckin');
+  var concluir = iniciarCarregamento(btn, 'Registrando check-in...');
+  if (!concluir) return;
+  if (btnOutro) btnOutro.disabled = true;
+  mostrar('msgVisitante', 'Registrando seu check-in...', 'ok');
   var rec = document.getElementById('reconhecido').style.display === 'block';
   var agendada = rec ? valor('agendadaRec') : valor('agendada');
   var declaracao = document.getElementById(rec ? 'declaracaoRec' : 'declaracao').checked;
   var instagramInformado = normalizarInstagramTela(rec && !ATUALIZANDO ? valor('instagramRec') : valor('instagram'));
   if ((!rec || ATUALIZANDO || !TEM_INSTAGRAM_SALVO) && !instagramValidoTela(instagramInformado)) {
-    btn.disabled = false; if (btnRec) btnRec.disabled = false;
+    concluir(); if (btnOutro) btnOutro.disabled = false;
     mostrar('msgVisitante', 'Informe seu Instagram. Se você não tiver Instagram, preencha @naotem.', 'erro');
     document.getElementById(rec && !ATUALIZANDO ? 'instagramRec' : 'instagram').focus();
     return;
   }
   google.script.run
     .withSuccessHandler(function (r) {
+      concluir(); if (btnOutro) btnOutro.disabled = false;
       var primeiroNome = (r.nome || '').split(' ')[0];
       var cargoVis = (valor('cargo') || '').toLowerCase();
       var feminino = /^(vereadora|prefeita|vice-prefeita|secretária|assessora|diretora|servidora|presidenta)/.test(cargoVis);
@@ -384,7 +428,7 @@ function confirmar() {
       mostrarSelfieOpcional(r);
     })
     .withFailureHandler(function (e) {
-      btn.disabled = false; if (btnRec) btnRec.disabled = false;
+      concluir(); if (btnOutro) btnOutro.disabled = false;
       mostrar('msgVisitante', e.message, 'erro');
     })
     .registrarCheckin({ cpf: valor('cpf'), nome: valor('nome'), cargo: valor('cargo'),
