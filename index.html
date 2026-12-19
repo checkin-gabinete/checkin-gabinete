@@ -82,11 +82,11 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
 <meta property="og:url" content="https://checkin-gabinete.github.io/checkin-gabinete/">
 <meta property="og:image" content="https://checkin-gabinete.github.io/checkin-gabinete/brasao-republica.svg">
 <script>if(new URLSearchParams(location.search).get('modo')==='painel'){location.replace('painel.html');}</script>
-<link rel="stylesheet" href="design-v2.css">
+<link rel="stylesheet" href="design-v2.css?v=2026-12-19-auditoria">
 </head>
 <body>
 <header class="topo">
-  <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/250px-Coat_of_arms_of_Brazil.svg.png" alt="Brasão da República">
+  <img src="brasao-republica.svg" width="72" height="72" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/250px-Coat_of_arms_of_Brazil.svg.png'" alt="Brasão da República">
   <h1>CHECK-IN GABINETE</h1>
   <p class="gabinete">Gabinete do Deputado Sanderson – PL/RS</p>
   <p class="slogan">Cada visita, uma conexão</p>
@@ -95,7 +95,7 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
 
 <main class="cartao" id="telaVisitante">
   <div class="progresso" id="progresso">
-    <div class="trilha"><div class="barra" id="barra" style="width:17%"></div></div>
+    <div class="trilha" role="progressbar" aria-label="Progresso do check-in" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" id="barraProgresso"><div class="barra" id="barra" style="width:17%"></div></div>
     <p id="progressoTexto">Etapa 1 de 6 · leva cerca de 1 minuto</p>
   </div>
 
@@ -125,7 +125,7 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
       <p id="recDados"></p>
     </div>
     <label for="nome">Nome completo</label>
-    <input id="nome" autocomplete="name">
+    <input id="nome" autocomplete="name" maxlength="120">
     <div class="erro-campo" id="nomeErro" role="alert"></div>
     <div class="linha">
       <div>
@@ -138,11 +138,11 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
       </div>
     </div>
     <label for="orgao">Órgão ou instituição</label>
-    <input id="orgao">
+    <input id="orgao" maxlength="120">
     <div class="linha">
       <div>
         <label for="municipio">Município</label>
-        <input id="municipio" placeholder="Cidade" autocomplete="address-level2">
+        <input id="municipio" placeholder="Cidade" autocomplete="address-level2" maxlength="80">
       </div>
       <div class="uf">
         <label for="uf">UF</label>
@@ -205,7 +205,7 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
       <div class="msg" id="msgSelfie"></div>
     </div>
     <label for="instagram">Seu Instagram (obrigatório)</label>
-    <input id="instagram" autocomplete="off" placeholder="@seuinstagram">
+    <input id="instagram" autocomplete="off" placeholder="@seuinstagram" maxlength="40">
     <p class="ajuda" id="instagramAjuda">O @ entra sozinho. Não tem Instagram? <a href="#" onclick="semInstagram(event)">Toque aqui</a> que a gente preenche para você.</p>
     <div class="erro-campo" id="instagramErro" role="alert"></div>
     <button type="button" onclick="validarEtapa4()">Continuar</button>
@@ -217,7 +217,7 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
     <button class="voltar" type="button" onclick="irEtapa(4)">← Voltar</button>
     <h2>Confira antes de confirmar</h2>
     <p class="sub">Se algo estiver errado, toque em editar e corrija na hora.</p>
-    <div class="resumo" id="resumoRevisao"></div>
+    <div class="resumo resumo-revisao" id="resumoRevisao"></div>
     <div class="erro-campo" id="confirmarErro" role="alert"></div>
     <button type="button" id="btnConfirmar" onclick="confirmar(this)">Confirmar check-in</button>
     <p class="ajuda" style="text-align:center">Ao confirmar, a equipe do gabinete é avisada da sua chegada.</p>
@@ -230,7 +230,7 @@ button.claro .spinner{border-color:rgba(18,58,109,.25);border-top-color:var(--az
       <h2 id="sucessoTitulo">Check-in confirmado</h2>
       <p class="sub" id="sucessoTexto"></p>
     </div>
-    <div class="resumo" id="resumoSucesso"></div>
+    <div class="resumo resumo-revisao" id="resumoSucesso"></div>
     <div id="selfieEnvioBox" style="display:none">
       <p class="sub" style="margin-top:18px">Sua foto está pronta. Toque em enviar para guardá-la no registro da visita, ou pule sem nenhum prejuízo.</p>
       <button id="btnEnviarSelfie" type="button" onclick="enviarSelfie()">Enviar selfie</button>
@@ -265,16 +265,18 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxlM59m9FaNAySXTFogvw_17_
         if (prop === 'withFailureHandler') return function (fn) { return runner(onOk, fn); };
         return function () {
           var args = Array.prototype.slice.call(arguments);
-          var ctrl = new AbortController(); var timer = setTimeout(function () { ctrl.abort(); }, 30000); fetch(API_URL, { signal: ctrl.signal,
-            method: 'POST',
+          var ctrl = new AbortController(); var timer = setTimeout(function () { ctrl.abort(); }, 30000);
+          fetch(API_URL, { signal: ctrl.signal, method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ acao: String(prop), args: args })
-          }).then(function (r) { clearTimeout(timer); return r.json(); })
+          }).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
             .then(function (r) {
-              if (r && r.ok) { if (onOk) onOk(r.resultado); }
-              else if (onErr) onErr(new Error((r && r.erro) || 'Erro inesperado.'));
+              clearTimeout(timer);
+              if (!r || typeof r.ok !== 'boolean') { if (onErr) onErr(new Error('Resposta inesperada do sistema. Tente de novo.')); return; }
+              if (r.ok) { if (onOk) onOk(r.resultado); }
+              else if (onErr) onErr(new Error(r.erro || 'Erro inesperado.'));
             })
-            .catch(function (e) { if (onErr) onErr(new Error('Sem conexao com o sistema. Tente de novo.')); });
+            .catch(function (e) { clearTimeout(timer); if (onErr) onErr(new Error('Sem conexão com o sistema. Tente de novo.')); });
         };
       }
     });
@@ -285,7 +287,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbxlM59m9FaNAySXTFogvw_17_
 function valor(id) { return document.getElementById(id).value.trim(); }
 function mostrar(id, texto, tipo) {
   var el = document.getElementById(id);
-  el.textContent = texto; el.className = 'msg ' + tipo;
+  el.style.removeProperty('display'); el.textContent = texto; el.className = 'msg ' + tipo;
 }
 function erroCampo(id, texto) {
   var el = document.getElementById(id);
@@ -337,7 +339,10 @@ function irEtapa(n) {
     n === TOTAL_ETAPAS ? 'Pronto' : ('Etapa ' + n + ' de ' + TOTAL_ETAPAS + ' · leva cerca de 1 minuto');
   document.getElementById('progresso').style.display = n === TOTAL_ETAPAS ? 'none' : 'block';
   document.getElementById('msgVisitante').style.display = 'none';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  var bp=document.getElementById('barraProgresso'); if(bp) bp.setAttribute('aria-valuenow',n);
+  var reduz=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduz ? 'auto' : 'smooth' });
+  var titulo=document.querySelector('.etapa.ativa h2'); if(titulo){titulo.setAttribute('tabindex','-1'); titulo.focus({preventScroll:true});}
   if (n === 5) montarRevisao();
 }
 
@@ -383,6 +388,8 @@ function orgaoAutomatico() {
   else if (/Assessor Parlamentar|Assessora Parlamentar/.test(cargo)) automatico = 'Câmara dos Deputados';
   if (automatico && (!orgao.value || orgao.dataset.auto === '1')) {
     orgao.value = automatico; orgao.dataset.auto = '1';
+  } else if (!automatico && orgao.dataset.auto === '1') {
+    orgao.value = ''; orgao.dataset.auto = '';
   }
 }
 function garantirOpcao(id, valorSalvo) {
@@ -439,10 +446,23 @@ function dadosAlterados() {
     telefone: valor('telefone'), instagram: valor('instagram')
   };
   return Object.keys(atuais).some(function (k) {
-    return atuais[k] && atuais[k] !== (ORIGINAIS[k] || '');
+    return atuais[k] !== (ORIGINAIS[k] || '');
   });
 }
 
+function limparEstadoVisitante() {
+  RECONHECIDO=false; TEM_INSTAGRAM_SALVO=false; ORIGINAIS={}; SELFIE_DATA_URL='';
+  ['nome','cargo','partido','orgao','municipio','uf','telefone','instagram','motivo','motivoOutro'].forEach(function(id){var el=document.getElementById(id); if(el) el.value='';});
+  var org=document.getElementById('orgao'); if(org) org.dataset.auto='';
+  document.getElementById('telefone').placeholder='(00) 90000-0000';
+  document.getElementById('instagram').placeholder='@seuinstagram';
+  document.getElementById('telefoneAjuda').textContent='Só usamos para falar sobre a sua visita, se precisar.';
+  document.getElementById('instagramAjuda').innerHTML='O @ entra sozinho. Não tem Instagram? <a href="#" onclick="semInstagram(event)">Toque aqui</a> que a gente preenche para você.';
+  var decl=document.getElementById('declaracao'); if(decl) decl.checked=false;
+  var cons=document.getElementById('consentimentoSelfie'); if(cons) cons.checked=false;
+  document.querySelectorAll('input[name="agendadaOpt"]').forEach(function(r){r.checked=(r.value==='Não');});
+  motivoOutro(); removerSelfie(); atualizarBotaoSelfie();
+}
 /* Etapa 1 -> 2: reconhecimento por CPF */
 function buscar() {
   var cpfEl = document.getElementById('cpf');
@@ -455,9 +475,13 @@ function buscar() {
   var btn = document.getElementById('btnBuscar');
   var concluir = iniciarCarregamento(btn, 'Verificando seu CPF...');
   if (!concluir) return;
+  var cpfConsultado = valor('cpf'); cpfEl.disabled = true;
   google.script.run
     .withSuccessHandler(function (r) {
-      concluir();
+      concluir(); cpfEl.disabled = false;
+      if (!r || typeof r.encontrado !== 'boolean') { erroCampo('cpfErro','Resposta inesperada do sistema. Tente de novo.'); return; }
+      if (valor('cpf') !== cpfConsultado) return;
+      limparEstadoVisitante();
       if (r.encontrado) {
         RECONHECIDO = true;
         document.getElementById('nome').value = r.nome || '';
@@ -480,7 +504,7 @@ function buscar() {
         if (r.instagramSalvo) {
           document.getElementById('instagram').placeholder = 'Já salvo (' + r.instagramSalvo + ')';
           document.getElementById('instagramAjuda').innerHTML =
-            'Seu Instagram já está salvo (' + r.instagramSalvo + '). Deixe em branco para manter, ou digite um novo.';
+            'Seu Instagram já está salvo (' + escaparHtml(r.instagramSalvo) + '). Deixe em branco para manter, ou digite um novo.';
         }
         var primeiroNome = (r.nome || '').split(' ')[0];
         if (r.jaHoje) {
@@ -511,10 +535,10 @@ function buscar() {
       }
     })
     .withFailureHandler(function (e) {
-      concluir();
+      concluir(); cpfEl.disabled = false;
       erroCampo('cpfErro', e.message || 'Não conseguimos verificar agora. Tente de novo em instantes.');
     })
-    .buscarVisitantePorCpf(valor('cpf'));
+    .buscarVisitantePorCpf(cpfConsultado);
 }
 
 function validarEtapa2() {
@@ -533,7 +557,7 @@ function normalizarInstagramTela(valorBruto) {
   return instagram;
 }
 function instagramValidoTela(instagram) {
-  return /^@[A-Za-z0-9._]{1,30}$/.test(instagram) && instagram.indexOf('..') === -1;
+  return /^@[A-Za-z0-9_](?:[A-Za-z0-9._]{0,28}[A-Za-z0-9_])?$/.test(instagram) && instagram.indexOf('..') === -1;
 }
 function semInstagram(evento) {
   evento.preventDefault();
@@ -543,23 +567,23 @@ function semInstagram(evento) {
 function validarEtapa4() {
   var instagram = normalizarInstagramTela(valor('instagram'));
   document.getElementById('instagram').value = instagram;
-  if (!instagram && TEM_INSTAGRAM_SALVO) { irEtapa(5); return; }
+  if (!instagram && TEM_INSTAGRAM_SALVO) { irEtapa(5); return true; }
   if (!instagramValidoTela(instagram)) {
     erroCampo('instagramErro', 'Informe seu Instagram. Se você não tiver, toque no atalho acima que a gente preenche @naotem para você.');
     document.getElementById('instagram').focus();
-    return;
+    return false;
   }
-  irEtapa(5);
+  irEtapa(5); return true;
 }
 function pularFoto() {
-  removerSelfie();
-  validarEtapa4();
+  if (validarEtapa4()) removerSelfie();
 }
 
 /* Selfie opcional: foto tirada na etapa 4, enviada apos o check-in,
    quando o backend emite o token da visita. */
 function atualizarBotaoSelfie() {
   var autorizado = document.getElementById('consentimentoSelfie').checked;
+  if (!autorizado && SELFIE_DATA_URL) removerSelfie();
   var btn = document.getElementById('btnTirarSelfie');
   btn.disabled = !autorizado;
   btn.textContent = autorizado ? 'Tirar foto agora' : 'Marque a autorização para tirar a selfie';
@@ -576,6 +600,10 @@ function prepararSelfie(evento) {
   if (!arquivo) {
     mostrar('msgSelfie', 'Nenhuma foto foi tirada. Você pode tentar de novo ou pular.', 'erro');
     return;
+  }
+  evento.target.value = '';
+  if (arquivo.size > 20 * 1024 * 1024) {
+    mostrar('msgSelfie', 'Foto muito grande para este aparelho. Tente outra ou pule.', 'erro'); return;
   }
   if (!/^image\//.test(arquivo.type || '')) {
     mostrar('msgSelfie', 'Esse arquivo não é uma imagem. Tente tirar a selfie ou pule.', 'erro');
